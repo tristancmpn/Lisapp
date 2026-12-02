@@ -7,6 +7,7 @@ Des petits jeux de logique, sans pub, pour Lisa. App web installable (PWA) : sur
 | Jeu | Niveaux | Garantie |
 |---|---|---|
 | Nonogramme | 10×10 puis 15×15, de plus en plus clairsemés | solution unique, sans deviner |
+| Nonogramme difficile | 20 défis 15×15, tous ouverts | solution unique ; impossible ligne par ligne, demande du raisonnement par contradiction (sans deviner) |
 | Sudoku | Facile → Moyen → Difficile → Expert | solution unique (Facile/Moyen : techniques simples) |
 | Tri de couleurs | 3 à 12 couleurs | toujours faisable (vérifié par un solveur) |
 | Reines | 7×7 à 11×11 | solution unique |
@@ -23,6 +24,8 @@ npm run dev        # serveur local
 npx vitest run     # tests des générateurs et solveurs de chaque jeu
 npm run build      # version de production dans dist/
 ```
+
+Les défis du nonogramme difficile ont été choisis avec `node scripts/find-hard-nonograms.ts <secondes> <fichier.json> <graine>`.
 
 Pour publier sous un sous-dossier (ex. GitHub Pages) : `BASE_PATH=/Lisapp/ npm run build`.
 

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { g2048Module } from './g2048/module'
 import { minesModule } from './mines/module'
 import { nonogramModule } from './nonogram/module'
+import { nonohardModule } from './nonohard/module'
 import { queensModule } from './queens/module'
 import type { GameId } from './registry'
 import { sortModule } from './sort/module'
@@ -21,6 +22,7 @@ export interface GameModule {
 
 export const MODULES: Record<GameId, GameModule> = {
   nonogram: nonogramModule,
+  nonohard: nonohardModule,
   sudoku: sudokuModule,
   sort: sortModule,
   queens: queensModule,

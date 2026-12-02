@@ -1,7 +1,7 @@
 import type { Route } from '../App'
 import { Chevron, GameIcon, Play, Settings } from '../components/Icons'
 import { GAMES, gameById } from '../games/registry'
-import { progressOf, useSave } from '../lib/store'
+import { currentLevel, doneCount, progressOf, useSave } from '../lib/store'
 import { playerLevel } from '../lib/xp'
 
 export function Home({ go }: { go: (r: Route) => void }) {
@@ -9,7 +9,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
   const lvl = playerLevel(save.xp)
   const last = save.lastGame ? gameById(save.lastGame) : GAMES[0]
   const lastProgress = progressOf(save, last.id)
-  const resumeLevel = lastProgress.saved?.level ?? lastProgress.unlocked
+  const resumeLevel = currentLevel(lastProgress, last)
 
   return (
     <div className="screen">
@@ -61,7 +61,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
               <span className="game-row__text">
                 <strong>{g.name}</strong>
                 <span className="sub" style={{ fontSize: 13 }}>
-                  {g.available ? `${g.unit} ${p.unlocked}` : 'En préparation'}
+                  {!g.available ? 'En préparation' : g.maxLevel ? `${doneCount(p, g)} / ${g.maxLevel} terminés` : `${g.unit} ${currentLevel(p, g)}`}
                 </span>
               </span>
               {g.available ? (

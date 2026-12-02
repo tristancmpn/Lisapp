@@ -4,7 +4,7 @@ import { Back, Clock, Pause, Play } from '../components/Icons'
 import { Confetti } from '../components/Confetti'
 import { MODULES } from '../games'
 import { gameById, type GameId } from '../games/registry'
-import { clearInProgress, getSave, progressOf, recordWin, saveInProgress } from '../lib/store'
+import { clearInProgress, getSave, isDone, progressOf, recordWin, saveInProgress } from '../lib/store'
 import { playerLevel } from '../lib/xp'
 
 const fmt = (ms: number) => {
@@ -67,7 +67,7 @@ export function GameScreen({ game, level, back, next }: { game: GameId; level: n
   const onWin = useCallback(() => {
     const before = getSave()
     const p = progressOf(before, game)
-    const replay = level < p.unlocked
+    const replay = isDone(p, meta, level)
     const base = MODULES[game].xp(level)
     const xp = replay ? Math.ceil(base / 4) : base
     const prevBest = p.best[level]
@@ -76,7 +76,7 @@ export function GameScreen({ game, level, back, next }: { game: GameId; level: n
     recordWin(game, level, time, xp)
     const lvlAfter = playerLevel(getSave().xp).level
     setWin({ time, xp, record: prevBest !== undefined && time < prevBest, levelUp: lvlAfter > lvlBefore ? lvlAfter : null })
-  }, [game, level])
+  }, [game, level, meta])
 
   const restart = () => {
     clearInProgress(game)
@@ -164,9 +164,11 @@ export function GameScreen({ game, level, back, next }: { game: GameId; level: n
                   <span>XP</span>
                 </div>
               </div>
-              <button className="primary-btn" style={{ background: meta.color }} onClick={next}>
-                {meta.unit} suivant
-              </button>
+              {(!meta.maxLevel || level < meta.maxLevel) && (
+                <button className="primary-btn" style={{ background: meta.color }} onClick={next}>
+                  {meta.unit} suivant
+                </button>
+              )}
               <button className="secondary-btn" onClick={back}>
                 Retour
               </button>

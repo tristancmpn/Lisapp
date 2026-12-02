@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Cross, Square, Undo } from '../../components/Icons'
 import type { GameProps } from '../types'
-import { generateNonogram } from './generator'
+import { generateNonogram, type NonogramPuzzle } from './generator'
 import { runs } from './solver'
 import './nonogram.css'
 
@@ -14,8 +14,13 @@ export interface NonogramSave {
   cells: number[]
 }
 
-export function NonogramGame({ level, initial, paused, onChange, onWin, color }: GameProps<NonogramSave>) {
-  const puzzle = useMemo(() => generateNonogram(level), [level])
+export function NonogramGame(props: GameProps<NonogramSave>) {
+  const puzzle = useMemo(() => generateNonogram(props.level), [props.level])
+  return <NonogramBoard {...props} puzzle={puzzle} />
+}
+
+/** The playable board, for any nonogram (generated levels or the hand-picked hard ones). */
+export function NonogramBoard({ puzzle, initial, paused, onChange, onWin, color }: GameProps<NonogramSave> & { puzzle: NonogramPuzzle }) {
   const n = puzzle.size
   const [cells, setCells] = useState<Uint8Array>(() =>
     initial?.cells?.length === n * n ? Uint8Array.from(initial.cells) : new Uint8Array(n * n),

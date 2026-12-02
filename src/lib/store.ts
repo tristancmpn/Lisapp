@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { GameId } from '../games/registry'
+import type { GameId, GameMeta } from '../games/registry'
 
 /**
  * Everything Lisa's progress depends on, saved on the phone (localStorage).
@@ -111,4 +111,22 @@ export function importSave(code: string): boolean {
   } catch {
     return false
   }
+}
+
+/** Whether a level counts as finished (open games track wins; linear games track the frontier). */
+export function isDone(p: GameProgress, meta: GameMeta, level: number): boolean {
+  return meta.allOpen ? p.best[level] !== undefined : level < p.unlocked
+}
+
+/** The level to offer next: the saved one, else the first one not finished yet. */
+export function currentLevel(p: GameProgress, meta: GameMeta): number {
+  if (p.saved) return p.saved.level
+  if (!meta.allOpen) return p.unlocked
+  const max = meta.maxLevel ?? Infinity
+  for (let l = 1; l <= max; l++) if (p.best[l] === undefined) return l
+  return 1
+}
+
+export function doneCount(p: GameProgress, meta: GameMeta): number {
+  return meta.allOpen ? Object.keys(p.best).length : p.unlocked - 1
 }

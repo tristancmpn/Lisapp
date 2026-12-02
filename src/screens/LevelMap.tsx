@@ -3,14 +3,15 @@ import type { Route } from '../App'
 import { Back, Check, GameIcon, Lock } from '../components/Icons'
 import { MODULES } from '../games'
 import { gameById, type GameId } from '../games/registry'
-import { progressOf, useSave } from '../lib/store'
+import { currentLevel, doneCount, isDone, progressOf, useSave } from '../lib/store'
 
 export function LevelMap({ game, go, back }: { game: GameId; go: (r: Route) => void; back: () => void }) {
   const meta = gameById(game)
   const save = useSave()
   const p = progressOf(save, game)
   // Levels are infinite: show what's done, the current one, and a peek at what's next.
-  const shown = Math.max(30, Math.ceil((p.unlocked + 20) / 5) * 5)
+  const shown = meta.maxLevel ?? Math.max(30, Math.ceil((p.unlocked + 20) / 5) * 5)
+  const cur = currentLevel(p, meta)
   const currentRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -26,9 +27,9 @@ export function LevelMap({ game, go, back }: { game: GameId; go: (r: Route) => v
           {label}
         </div>,
       )
-    const done = level < p.unlocked
-    const current = level === p.unlocked
-    const locked = level > p.unlocked
+    const done = isDone(p, meta, level)
+    const current = level === cur
+    const locked = !meta.allOpen && level > p.unlocked
     cells.push(
       <button
         key={level}
@@ -63,7 +64,8 @@ export function LevelMap({ game, go, back }: { game: GameId; go: (r: Route) => v
         <div>
           <h1>{meta.name}</h1>
           <span className="sub">
-            {p.unlocked - 1} {p.unlocked - 1 > 1 ? 'niveaux terminés' : 'niveau terminé'}
+            {doneCount(p, meta)}
+            {meta.maxLevel ? ` / ${meta.maxLevel}` : ''} {doneCount(p, meta) > 1 ? 'terminés' : 'terminé'}
           </span>
         </div>
       </div>

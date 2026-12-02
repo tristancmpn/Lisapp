@@ -86,6 +86,17 @@ export function GameIcon({ id }: { id: GameId }) {
           <rect x="15" y="15" width="6" height="6" fill="currentColor" />
         </svg>
       )
+    case 'nonohard':
+      return (
+        <svg {...common} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <rect x="3" y="3" width="6" height="6" fill="currentColor" />
+          <rect x="15" y="3" width="6" height="6" fill="currentColor" />
+          <rect x="9" y="9" width="6" height="6" fill="currentColor" />
+          <rect x="3" y="15" width="6" height="6" fill="currentColor" />
+          <rect x="15" y="15" width="6" height="6" fill="currentColor" />
+        </svg>
+      )
     case 'sudoku':
       return (
         <svg {...common} fill="none" stroke="currentColor" strokeWidth="2">
