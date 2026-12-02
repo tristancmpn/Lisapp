@@ -4,10 +4,14 @@ Des petits jeux de logique, sans pub, pour Lisa. App web installable (PWA) : sur
 
 ## Jeux
 
-| Jeu | État |
-|---|---|
-| Nonogramme | ✅ jouable : niveaux infinis, 24 dessins faits main puis motifs générés |
-| Sudoku, Tri de couleurs, Reines, Démineur, 2048 | à venir |
+| Jeu | Niveaux | Garantie |
+|---|---|---|
+| Nonogramme | 10×10 puis 15×15, de plus en plus clairsemés | solution unique, sans deviner |
+| Sudoku | Facile → Moyen → Difficile → Expert | solution unique (Facile/Moyen : techniques simples) |
+| Tri de couleurs | 3 à 12 couleurs | toujours faisable (vérifié par un solveur) |
+| Reines | 7×7 à 11×11 | solution unique |
+| Démineur | 8×10 à 10×16 | jamais besoin de deviner |
+| 2048 | paliers 128 → 8192, puis 5×5 avec rochers | — |
 
 Chaque niveau est généré à partir de son numéro (le niveau 237 est toujours le même) et vérifié par un solveur : il a une seule solution et se résout sans deviner.
 
@@ -16,7 +20,7 @@ Chaque niveau est généré à partir de son numéro (le niveau 237 est toujours
 ```bash
 npm install
 npm run dev        # serveur local
-npx vitest run     # tests (solveur, dessins, 160 niveaux générés)
+npx vitest run     # tests des générateurs et solveurs de chaque jeu
 npm run build      # version de production dans dist/
 ```
 

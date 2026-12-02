@@ -152,7 +152,7 @@ export function NonogramGame({ level, initial, paused, onChange, onWin, color }:
 
   const activeR = active === null || won ? -1 : Math.floor(active / n)
   const activeC = active === null || won ? -1 : active % n
-  const fillColor = won ? color : '#2B3A67'
+  const fillColor = won ? color : '#3E2352'
 
   const items = []
   items.push(<div key="corner" />)
@@ -251,7 +251,7 @@ export function NonogramGame({ level, initial, paused, onChange, onWin, color }:
             transition={{ type: 'spring', stiffness: 500, damping: 38 }}
           />
           <button aria-pressed={mode === FILL} onClick={() => setMode(FILL)}>
-            <Square color="#2B3A67" />
+            <Square color="#3E2352" />
             Remplir
           </button>
           <button aria-pressed={mode === MARK} onClick={() => setMode(MARK)}>

@@ -1,0 +1,145 @@
+.sdk-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.sdk-grid {
+  width: min(100%, 420px);
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(9, minmax(0, 1fr));
+  border: 2px solid var(--line-strong);
+  border-radius: 6px;
+  overflow: hidden;
+  transition: filter 0.2s;
+}
+
+.sdk-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  font-size: clamp(20px, 6.4vw, 28px);
+  font-weight: 600;
+  color: var(--ink);
+  transition: background 0.12s, color 0.12s;
+}
+
+.sdk-cell:nth-child(9n) {
+  border-right: none;
+}
+
+.sdk-cell:nth-last-child(-n + 9) {
+  border-bottom: none;
+}
+
+.sdk-cell.thick-r {
+  border-right: 2px solid var(--line-strong);
+}
+
+.sdk-cell.thick-b {
+  border-bottom: 2px solid var(--line-strong);
+}
+
+.sdk-cell.is-peer {
+  background: #eef2fb;
+}
+
+.sdk-cell.is-same {
+  background: #d6e1fa;
+}
+
+.sdk-cell.is-selected {
+  background: #bfd0f8;
+}
+
+.sdk-cell.is-user {
+  color: #3b6fe0;
+  font-weight: 700;
+}
+
+.sdk-cell.is-wrong {
+  color: #e5484d;
+  font-weight: 700;
+}
+
+.sdk-cell.is-wrong.is-selected,
+.sdk-cell.is-wrong.is-peer {
+  background: #fde4e4;
+}
+
+.sdk-grid.is-won .sdk-cell {
+  background: var(--surface);
+  color: var(--win);
+  transition: color 0.4s;
+}
+
+.sdk-notes {
+  position: absolute;
+  inset: 1px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  font-size: clamp(8px, 2.5vw, 11px);
+  font-weight: 700;
+  color: var(--muted);
+  line-height: 1;
+}
+
+.sdk-notes span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sdk-notes .is-match {
+  color: #fff;
+  background: #3b6fe0;
+  border-radius: 3px;
+}
+
+.sdk-tools {
+  display: flex;
+  justify-content: space-around;
+  padding: 14px 20px 6px;
+}
+
+.sdk-notes-btn {
+  position: relative;
+}
+
+.sdk-badge {
+  position: absolute;
+  top: -4px;
+  right: 4px;
+  background: var(--faint);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  border-radius: 99px;
+  padding: 1px 6px;
+}
+
+.sdk-pad {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  padding: 0 2px;
+}
+
+.sdk-key {
+  height: 60px;
+  font-size: 34px;
+  font-weight: 600;
+  border-radius: 12px;
+}
+
+.sdk-key:active {
+  background: var(--segment);
+}

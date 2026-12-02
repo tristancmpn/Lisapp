@@ -2,8 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Back, Clock, Pause, Play } from '../components/Icons'
 import { Confetti } from '../components/Confetti'
-import { generateNonogram, nonogramXp } from '../games/nonogram/generator'
-import { NonogramGame } from '../games/nonogram/NonogramGame'
+import { MODULES } from '../games'
 import { gameById, type GameId } from '../games/registry'
 import { clearInProgress, getSave, progressOf, recordWin, saveInProgress } from '../lib/store'
 import { playerLevel } from '../lib/xp'
@@ -69,7 +68,7 @@ export function GameScreen({ game, level, back, next }: { game: GameId; level: n
     const before = getSave()
     const p = progressOf(before, game)
     const replay = level < p.unlocked
-    const base = game === 'nonogram' ? nonogramXp(level) : 10
+    const base = MODULES[game].xp(level)
     const xp = replay ? Math.ceil(base / 4) : base
     const prevBest = p.best[level]
     const time = elapsedRef.current
@@ -86,7 +85,9 @@ export function GameScreen({ game, level, back, next }: { game: GameId; level: n
     setAttempt((a) => a + 1)
   }
 
-  const subtitle = game === 'nonogram' ? `${generateNonogram(level).size} × ${generateNonogram(level).size}` : ''
+  const mod = MODULES[game]
+  const Game = mod.Component
+  const subtitle = mod.subtitle(level)
 
   return (
     <div className="screen screen--white">
@@ -113,17 +114,15 @@ export function GameScreen({ game, level, back, next }: { game: GameId; level: n
         <span>{subtitle}</span>
       </div>
 
-      {game === 'nonogram' && (
-        <NonogramGame
-          key={attempt}
-          level={level}
-          initial={attempt === 0 ? (resume?.data as never) : undefined}
-          paused={paused}
-          onChange={onChange}
-          onWin={onWin}
-          color={meta.color}
-        />
-      )}
+      <Game
+        key={attempt}
+        level={level}
+        initial={attempt === 0 ? resume?.data : undefined}
+        paused={paused}
+        onChange={onChange}
+        onWin={onWin}
+        color={meta.color}
+      />
 
       <AnimatePresence>
         {paused && !win && (

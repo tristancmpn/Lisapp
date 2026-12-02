@@ -1,16 +1,9 @@
 import { useEffect, useRef } from 'react'
 import type { Route } from '../App'
 import { Back, Check, GameIcon, Lock } from '../components/Icons'
-import { sizeForLevel } from '../games/nonogram/generator'
+import { MODULES } from '../games'
 import { gameById, type GameId } from '../games/registry'
 import { progressOf, useSave } from '../lib/store'
-
-/** Optional section label above the first level of a new grid size. */
-function sectionLabel(game: GameId, level: number): string | null {
-  if (game !== 'nonogram') return null
-  const { size, indexInBucket } = sizeForLevel(level)
-  return indexInBucket === 0 ? `${size} × ${size}` : null
-}
 
 export function LevelMap({ game, go, back }: { game: GameId; go: (r: Route) => void; back: () => void }) {
   const meta = gameById(game)
@@ -26,7 +19,7 @@ export function LevelMap({ game, go, back }: { game: GameId; go: (r: Route) => v
 
   const cells = []
   for (let level = 1; level <= shown; level++) {
-    const label = sectionLabel(game, level)
+    const label = MODULES[game].section(level)
     if (label)
       cells.push(
         <div key={`s${level}`} className="size-divider">

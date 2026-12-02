@@ -98,20 +98,30 @@ export function solveLine(clue: number[], line: Known[]): Known[] | null {
 
 /** Repeatedly solves rows and columns. Returns true if the whole grid gets determined. */
 export function isLineSolvable(rowClues: number[][], colClues: number[][]): boolean {
+  return lineSolve(rowClues, colClues) > 0
+}
+
+/**
+ * Returns how many row+column sweeps the logic needs (a rough difficulty score),
+ * or 0 if the puzzle cannot be finished without guessing.
+ */
+export function lineSolve(rowClues: number[][], colClues: number[][]): number {
   const h = rowClues.length
   const w = colClues.length
   const grid: Known[] = new Array(w * h).fill(UNKNOWN)
   const dirtyRows = new Array(h).fill(true)
   const dirtyCols = new Array(w).fill(true)
   let changed = true
+  let sweeps = 0
   while (changed) {
     changed = false
+    sweeps++
     for (let r = 0; r < h; r++) {
       if (!dirtyRows[r]) continue
       dirtyRows[r] = false
       const line = grid.slice(r * w, r * w + w) as Known[]
       const res = solveLine(rowClues[r], line)
-      if (!res) return false
+      if (!res) return 0
       for (let c = 0; c < w; c++) {
         if (res[c] !== line[c]) {
           grid[r * w + c] = res[c]
@@ -126,7 +136,7 @@ export function isLineSolvable(rowClues: number[][], colClues: number[][]): bool
       const line: Known[] = []
       for (let r = 0; r < h; r++) line.push(grid[r * w + c])
       const res = solveLine(colClues[c], line)
-      if (!res) return false
+      if (!res) return 0
       for (let r = 0; r < h; r++) {
         if (res[r] !== line[r]) {
           grid[r * w + c] = res[r]
@@ -136,5 +146,5 @@ export function isLineSolvable(rowClues: number[][], colClues: number[][]): bool
       }
     }
   }
-  return grid.every((v) => v !== UNKNOWN)
+  return grid.every((v) => v !== UNKNOWN) ? sweeps : 0
 }

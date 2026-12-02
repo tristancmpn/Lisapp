@@ -1,6 +1,6 @@
 import { levelRng, type Rng } from '../../lib/rng'
 import { PICTURES } from './pictures'
-import { isLineSolvable, runs } from './solver'
+import { lineSolve, runs } from './solver'
 
 export interface NonogramPuzzle {
   level: number
@@ -13,14 +13,20 @@ export interface NonogramPuzzle {
   name?: string
 }
 
-/** Grid size grows slowly with the level, then stays at 15×15 forever. */
+/**
+ * Lisa plays a lot: we start directly on 10×10, then move to 15×15 for good.
+ * Difficulty keeps rising inside 15×15 through sparser grids that need more logic.
+ */
 const BUCKETS: { from: number; size: number }[] = [
-  { from: 1, size: 5 },
-  { from: 11, size: 8 },
-  { from: 31, size: 10 },
-  { from: 61, size: 12 },
-  { from: 101, size: 15 },
+  { from: 1, size: 10 },
+  { from: 13, size: 15 },
 ]
+
+/** Minimum number of logic sweeps a generated level must need (higher = harder). */
+export function minSweeps(level: number, size: number): number {
+  if (size < 15) return 4
+  return Math.min(9, 5 + Math.floor((level - 13) / 25))
+}
 
 export function sizeForLevel(level: number): { size: number; indexInBucket: number } {
   let b = BUCKETS[0]
@@ -99,16 +105,22 @@ export function generateNonogram(level: number): NonogramPuzzle {
     solution = fromRows(picture.rows)
     name = picture.name
   } else {
-    for (let attempt = 0; attempt < 400 && !solution; attempt++) {
+    // Try many candidates; keep the first one hard enough, else the hardest valid one.
+    let best: { g: Uint8Array; sweeps: number } | undefined
+    const target = minSweeps(level, size)
+    for (let attempt = 0; attempt < 600; attempt++) {
       const rng = levelRng('nonogram', level, attempt)
-      // Later attempts get denser grids, which are easier to make line-solvable.
-      const density = 0.52 + rng() * 0.12 + Math.min(attempt, 200) * 0.0008
+      const density = 0.44 + rng() * 0.12
       const g = randomPattern(size, rng, density)
       const ratio = fillRatio(g)
-      if (ratio < 0.4 || ratio > 0.78) continue
+      if (ratio < 0.35 || ratio > 0.7) continue
       const { rowClues, colClues } = cluesOf(g, size)
-      if (isLineSolvable(rowClues, colClues)) solution = g
+      const sweeps = lineSolve(rowClues, colClues)
+      if (!sweeps) continue
+      if (!best || sweeps > best.sweeps) best = { g, sweeps }
+      if (sweeps >= target) break
     }
+    solution = best?.g
     // Safety net (practically never reached): a full-but-one-row grid is always solvable.
     if (!solution) solution = new Uint8Array(size * size).fill(1)
   }
