@@ -1,7 +1,7 @@
 import type { Route } from '../App'
 import { Chevron, GameIcon, Play, Settings } from '../components/Icons'
 import { GAMES, gameById } from '../games/registry'
-import { currentLevel, doneCount, progressOf, useSave } from '../lib/store'
+import { currentLevel, doneCount, inProgress, progressOf, useSave } from '../lib/store'
 import { playerLevel } from '../lib/xp'
 
 export function Home({ go }: { go: (r: Route) => void }) {
@@ -38,7 +38,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
           <GameIcon id={last.id} />
         </span>
         <span className="resume__text">
-          <span className="eyebrow">{lastProgress.saved ? 'Reprendre' : 'Continuer'}</span>
+          <span className="eyebrow">{inProgress(lastProgress, resumeLevel) ? 'Reprendre' : 'Continuer'}</span>
           <strong>{last.name}</strong>
           <span className="sub">
             {last.unit} {resumeLevel}
@@ -54,7 +54,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
         {GAMES.map((g) => {
           const p = progressOf(save, g.id)
           return (
-            <button key={g.id} className="game-row" disabled={!g.available} onClick={() => go({ name: 'levels', game: g.id })}>
+            <button key={g.id} className="game-row" disabled={!g.available} onClick={() => go({ name: 'play', game: g.id, level: currentLevel(p, g) })}>
               <span className="game-icon" style={{ background: g.tint, color: g.color }}>
                 <GameIcon id={g.id} />
               </span>

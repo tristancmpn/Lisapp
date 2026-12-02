@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Back, Clock, Pause, Play } from '../components/Icons'
+import { Back, Clock, Levels, Pause, Play } from '../components/Icons'
 import { Confetti } from '../components/Confetti'
 import { MODULES } from '../games'
 import { gameById, type GameId } from '../games/registry'
-import { clearInProgress, getSave, isDone, progressOf, recordWin, saveInProgress } from '../lib/store'
+import { clearInProgress, getSave, inProgress, isDone, progressOf, recordWin, saveInProgress } from '../lib/store'
 import { playerLevel } from '../lib/xp'
 
 const fmt = (ms: number) => {
@@ -22,10 +22,22 @@ interface WinInfo {
   levelUp: number | null
 }
 
-export function GameScreen({ game, level, back, next }: { game: GameId; level: number; back: () => void; next: () => void }) {
+export function GameScreen({
+  game,
+  level,
+  back,
+  next,
+  openLevels,
+}: {
+  game: GameId
+  level: number
+  back: () => void
+  next: () => void
+  openLevels: () => void
+}) {
   const meta = gameById(game)
   const progress = progressOf(getSave(), game)
-  const resume = progress.saved?.level === level ? progress.saved : undefined
+  const resume = inProgress(progress, level)
   const [attempt, setAttempt] = useState(0)
   const [elapsed, setElapsed] = useState(resume?.elapsed ?? 0)
   const [paused, setPaused] = useState(false)
@@ -57,9 +69,20 @@ export function GameScreen({ game, level, back, next }: { game: GameId; level: n
     return () => document.removeEventListener('visibilitychange', onHide)
   }, [])
 
+  const lastData = useRef<unknown>(resume?.data)
+  const wonRef = useRef(false)
   const onChange = useCallback(
     (data: unknown) => {
+      lastData.current = data
       saveInProgress(game, level, data, elapsedRef.current)
+    },
+    [game, level],
+  )
+
+  // Leaving the screen (back, level list…) keeps the time spent so far.
+  useEffect(
+    () => () => {
+      if (!wonRef.current && lastData.current !== undefined) saveInProgress(game, level, lastData.current, elapsedRef.current)
     },
     [game, level],
   )
@@ -73,13 +96,15 @@ export function GameScreen({ game, level, back, next }: { game: GameId; level: n
     const prevBest = p.best[level]
     const time = elapsedRef.current
     const lvlBefore = playerLevel(before.xp).level
+    wonRef.current = true
     recordWin(game, level, time, xp)
     const lvlAfter = playerLevel(getSave().xp).level
     setWin({ time, xp, record: prevBest !== undefined && time < prevBest, levelUp: lvlAfter > lvlBefore ? lvlAfter : null })
   }, [game, level, meta])
 
   const restart = () => {
-    clearInProgress(game)
+    clearInProgress(game, level)
+    lastData.current = undefined
     setElapsed(0)
     setPaused(false)
     setAttempt((a) => a + 1)
@@ -92,18 +117,25 @@ export function GameScreen({ game, level, back, next }: { game: GameId; level: n
   return (
     <div className="screen screen--white">
       <div className="topbar">
-        <button className="icon-btn" aria-label="Retour" onClick={back}>
-          <Back />
-        </button>
+        <div style={{ display: 'flex', width: 88 }}>
+          <button className="icon-btn" aria-label="Retour" onClick={back}>
+            <Back />
+          </button>
+        </div>
         <div className="topbar__title">
           <strong>
             {meta.unit} {level}
           </strong>
           <span>{meta.name}</span>
         </div>
-        <button className="icon-btn" aria-label="Pause" onClick={() => setPaused(true)} disabled={!!win}>
-          <Pause />
-        </button>
+        <div style={{ display: 'flex' }}>
+          <button className="icon-btn" aria-label="Choisir un niveau" onClick={openLevels} disabled={!!win}>
+            <Levels />
+          </button>
+          <button className="icon-btn" aria-label="Pause" onClick={() => setPaused(true)} disabled={!!win}>
+            <Pause />
+          </button>
+        </div>
       </div>
 
       <div className="stats">

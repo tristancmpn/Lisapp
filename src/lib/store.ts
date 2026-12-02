@@ -10,9 +10,19 @@ export interface GameProgress {
   unlocked: number
   /** Best time per finished level, in ms. */
   best: Record<number, number>
-  /** An unfinished game, to resume where she left off. */
+  /** Unfinished levels, to resume where she left off (the few most recent ones). */
+  saves?: Record<number, InProgress>
+  /** @deprecated single slot from the first version, still read for old saves. */
   saved?: { level: number; data: unknown; elapsed: number }
 }
+
+export interface InProgress {
+  data: unknown
+  elapsed: number
+  at: number
+}
+
+const MAX_SAVES = 5
 
 export interface SaveData {
   v: 1
@@ -82,6 +92,7 @@ export function recordWin(game: GameId, level: number, timeMs: number, xp: numbe
         ...p,
         unlocked: Math.max(p.unlocked, level + 1),
         best: { ...p.best, [level]: prev === undefined ? timeMs : Math.min(prev, timeMs) },
+        saves: without(p.saves, level),
         saved: p.saved?.level === level ? undefined : p.saved,
       }
     },
@@ -89,12 +100,39 @@ export function recordWin(game: GameId, level: number, timeMs: number, xp: numbe
   )
 }
 
-export function saveInProgress(game: GameId, level: number, data: unknown, elapsed: number) {
-  updateGame(game, (p) => ({ ...p, saved: { level, data, elapsed } }), { lastGame: game })
+function without(saves: Record<number, InProgress> | undefined, level: number) {
+  if (!saves || !(level in saves)) return saves
+  const next = { ...saves }
+  delete next[level]
+  return next
 }
 
-export function clearInProgress(game: GameId) {
-  updateGame(game, (p) => ({ ...p, saved: undefined }))
+export function saveInProgress(game: GameId, level: number, data: unknown, elapsed: number) {
+  updateGame(
+    game,
+    (p) => {
+      const saves = { ...p.saves, [level]: { data, elapsed, at: Date.now() } }
+      // Keep only the most recent few.
+      const keys = Object.keys(saves).map(Number)
+      if (keys.length > MAX_SAVES) {
+        keys.sort((a, b) => saves[a].at - saves[b].at)
+        for (const k of keys.slice(0, keys.length - MAX_SAVES)) delete saves[k]
+      }
+      return { ...p, saves, saved: p.saved?.level === level ? undefined : p.saved }
+    },
+    { lastGame: game },
+  )
+}
+
+export function clearInProgress(game: GameId, level: number) {
+  updateGame(game, (p) => ({ ...p, saves: without(p.saves, level), saved: p.saved?.level === level ? undefined : p.saved }))
+}
+
+/** The unfinished state of a level, if any. */
+export function inProgress(p: GameProgress, level: number): InProgress | undefined {
+  if (p.saves?.[level]) return p.saves[level]
+  if (p.saved?.level === level) return { data: p.saved.data, elapsed: p.saved.elapsed, at: 0 }
+  return undefined
 }
 
 /** Backup: lets Lisa copy her progress out and back in (iOS can wipe site data). */
@@ -118,9 +156,8 @@ export function isDone(p: GameProgress, meta: GameMeta, level: number): boolean 
   return meta.allOpen ? p.best[level] !== undefined : level < p.unlocked
 }
 
-/** The level to offer next: the saved one, else the first one not finished yet. */
+/** Lisa's current level: the furthest one in linear games, the first unfinished one otherwise. */
 export function currentLevel(p: GameProgress, meta: GameMeta): number {
-  if (p.saved) return p.saved.level
   if (!meta.allOpen) return p.unlocked
   const max = meta.maxLevel ?? Infinity
   for (let l = 1; l <= max; l++) if (p.best[l] === undefined) return l

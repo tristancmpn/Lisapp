@@ -1,13 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GameId } from './games/registry'
 import { GameScreen } from './screens/GameScreen'
 import { Home } from './screens/Home'
 import { LevelMap } from './screens/LevelMap'
 
-export type Route = { name: 'home' } | { name: 'levels'; game: GameId } | { name: 'play'; game: GameId; level: number }
-
-const depth = (r: Route) => (r.name === 'home' ? 0 : r.name === 'levels' ? 1 : 2)
+export type Route =
+  | { name: 'home' }
+  | { name: 'levels'; game: GameId }
+  | { name: 'play'; game: GameId; level: number }
 
 export default function App() {
   const [stack, setStack] = useState<Route[]>([{ name: 'home' }])
@@ -31,9 +32,27 @@ export default function App() {
     setStack((s) => [...s.slice(0, -1), next])
   }, [])
 
+  /**
+   * Picking a level from the list opened inside a game: drop the list and the old game,
+   * open the chosen level in their place (so "back" still goes home).
+   */
+  const skipPop = useRef(0)
+  const pickFromGame = useCallback((game: GameId, level: number) => {
+    setDirection(-1)
+    setStack((s) => [...s.slice(0, -2), { name: 'play', game, level }])
+    skipPop.current++
+    history.back()
+  }, [])
+
   // Browser / Android back button.
   useEffect(() => {
-    const onPop = () => back()
+    const onPop = () => {
+      if (skipPop.current > 0) {
+        skipPop.current--
+        return
+      }
+      back()
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [back])
@@ -55,16 +74,27 @@ export default function App() {
           animate="center"
           exit="exit"
           transition={{ type: 'tween', ease: [0.32, 0.72, 0, 1], duration: 0.35 }}
-          style={{ position: 'absolute', inset: 0, zIndex: depth(route) }}
+          style={{ position: 'absolute', inset: 0, zIndex: stack.length }}
         >
           {route.name === 'home' && <Home go={go} />}
-          {route.name === 'levels' && <LevelMap game={route.game} go={go} back={() => history.back()} />}
+          {route.name === 'levels' && (
+            <LevelMap
+              game={route.game}
+              go={(r) => {
+                const prev = stack[stack.length - 2]
+                if (r.name === 'play' && prev?.name === 'play' && prev.game === r.game) pickFromGame(r.game, r.level)
+                else go(r)
+              }}
+              back={() => history.back()}
+            />
+          )}
           {route.name === 'play' && (
             <GameScreen
               game={route.game}
               level={route.level}
               back={() => history.back()}
               next={() => replace({ name: 'play', game: route.game, level: route.level + 1 })}
+              openLevels={() => go({ name: 'levels', game: route.game })}
             />
           )}
         </motion.div>
