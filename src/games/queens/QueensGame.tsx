@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Cross, Undo } from '../../components/Icons'
+import { Cross, Restart } from '../../components/Icons'
 import type { GameProps } from '../types'
 import { generateQueens, REGION_COLORS } from './logic'
 import './queens.css'
@@ -20,11 +20,10 @@ const Crown = ({ size }: { size: number }) => (
   </svg>
 )
 
-export function QueensGame({ level, initial, paused, onChange, onWin, color }: GameProps<QueensSave>) {
+export function QueensGame({ level, initial, paused, onChange, onWin, color, restart }: GameProps<QueensSave>) {
   const puzzle = useMemo(() => generateQueens(level), [level])
   const { n, regions } = puzzle
   const [cells, setCells] = useState<number[]>(() => (initial?.cells?.length === n * n ? initial.cells : new Array(n * n).fill(EMPTY)))
-  const [history, setHistory] = useState<number[][]>([])
   const cellsRef = useRef(cells)
   useLayoutEffect(() => {
     cellsRef.current = cells
@@ -101,23 +100,6 @@ export function QueensGame({ level, initial, paused, onChange, onWin, color }: G
       next[s.start] = (next[s.start] + 1) % 3
       setCells(next)
     }
-    setHistory((h) => [...h.slice(-199), s.before])
-    onChange({ cells: next })
-  }
-
-  const undo = () => {
-    if (!history.length || won) return
-    const prev = history[history.length - 1]
-    setHistory((h) => h.slice(0, -1))
-    setCells(prev)
-    onChange({ cells: prev })
-  }
-
-  const clear = () => {
-    if (won || cells.every((v) => v === EMPTY)) return
-    setHistory((h) => [...h, cells])
-    const next = new Array(n * n).fill(EMPTY)
-    setCells(next)
     onChange({ cells: next })
   }
 
@@ -175,14 +157,10 @@ export function QueensGame({ level, initial, paused, onChange, onWin, color }: G
         </div>
         <p className="qn-help">Une reine par ligne, par colonne et par couleur. Elles ne doivent jamais se toucher.</p>
       </div>
-      <div className="toolbar" style={{ justifyContent: 'center', gap: 40 }}>
-        <button className="tool" onClick={undo} disabled={!history.length || won}>
-          <Undo />
-          Annuler
-        </button>
-        <button className="tool" onClick={clear} disabled={won}>
-          <Cross size={26} width={2} />
-          Effacer tout
+      <div className="toolbar" style={{ justifyContent: 'center' }}>
+        <button className="tool" onClick={() => restart()} disabled={won}>
+          <Restart />
+          Recommencer
         </button>
       </div>
     </>

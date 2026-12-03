@@ -15,12 +15,18 @@
   align-items: center;
 }
 
+.g2-scores {
+  display: flex;
+  gap: 10px;
+}
+
 .g2-goal,
 .g2-score {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--muted);
   text-transform: uppercase;
@@ -29,13 +35,21 @@
 
 .g2-goal strong {
   font-size: 18px;
-  padding: 6px 12px;
+  padding: 4px 12px;
   border-radius: 10px;
   letter-spacing: 0;
 }
 
+.g2-score {
+  align-items: center;
+  min-width: 76px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #fff4e8;
+}
+
 .g2-score strong {
-  font-size: 22px;
+  font-size: 20px;
   color: var(--ink);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;

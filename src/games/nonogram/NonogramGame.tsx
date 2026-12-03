@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Cross, Square, Undo } from '../../components/Icons'
+import { Cross, Restart, Square } from '../../components/Icons'
 import type { GameProps } from '../types'
 import { generateNonogram, type NonogramPuzzle } from './generator'
 import { runs } from './solver'
@@ -20,12 +20,11 @@ export function NonogramGame(props: GameProps<NonogramSave>) {
 }
 
 /** The playable board, for any nonogram (generated levels or the hand-picked hard ones). */
-export function NonogramBoard({ puzzle, initial, paused, onChange, onWin, color }: GameProps<NonogramSave> & { puzzle: NonogramPuzzle }) {
+export function NonogramBoard({ puzzle, initial, paused, onChange, onWin, color, restart }: GameProps<NonogramSave> & { puzzle: NonogramPuzzle }) {
   const n = puzzle.size
   const [cells, setCells] = useState<Uint8Array>(() =>
     initial?.cells?.length === n * n ? Uint8Array.from(initial.cells) : new Uint8Array(n * n),
   )
-  const [history, setHistory] = useState<Uint8Array[]>([])
   const [mode, setMode] = useState<typeof FILL | typeof MARK>(FILL)
   const [active, setActive] = useState<number | null>(null)
   const cellsRef = useRef(cells)
@@ -142,17 +141,8 @@ export function NonogramBoard({ puzzle, initial, paused, onChange, onWin, color 
     if (!s) return
     const current = cellsRef.current
     if (current.some((v, i) => v !== s.before[i])) {
-      setHistory((h) => [...h.slice(-99), s.before])
       onChange({ cells: Array.from(current) })
     }
-  }
-
-  const undo = () => {
-    if (!history.length || won) return
-    const prev = history[history.length - 1]
-    setHistory((h) => h.slice(0, -1))
-    setCells(prev)
-    onChange({ cells: Array.from(prev) })
   }
 
   const activeR = active === null || won ? -1 : Math.floor(active / n)
@@ -245,9 +235,9 @@ export function NonogramBoard({ puzzle, initial, paused, onChange, onWin, color 
       </div>
 
       <div className="toolbar">
-        <button className="tool" onClick={undo} disabled={!history.length || won}>
-          <Undo />
-          Annuler
+        <button className="tool" onClick={() => restart()} disabled={won}>
+          <Restart />
+          Recommencer
         </button>
         <div className="segmented" role="group" aria-label="Outil">
           <motion.span

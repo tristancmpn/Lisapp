@@ -4,11 +4,13 @@ import type { GameId } from './games/registry'
 import { GameScreen } from './screens/GameScreen'
 import { Home } from './screens/Home'
 import { LevelMap } from './screens/LevelMap'
+import { SettingsScreen } from './screens/SettingsScreen'
 
 export type Route =
   | { name: 'home' }
   | { name: 'levels'; game: GameId }
   | { name: 'play'; game: GameId; level: number }
+  | { name: 'settings' }
 
 export default function App() {
   const [stack, setStack] = useState<Route[]>([{ name: 'home' }])
@@ -57,7 +59,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop)
   }, [back])
 
-  const key = route.name === 'play' ? `play-${route.game}-${route.level}` : route.name === 'levels' ? `levels-${route.game}` : 'home'
+  const key = route.name === 'play' ? `play-${route.game}-${route.level}` : route.name === 'levels' ? `levels-${route.game}` : route.name
 
   return (
     <div className="app">
@@ -77,6 +79,7 @@ export default function App() {
           style={{ position: 'absolute', inset: 0, zIndex: stack.length }}
         >
           {route.name === 'home' && <Home go={go} />}
+          {route.name === 'settings' && <SettingsScreen back={() => history.back()} />}
           {route.name === 'levels' && (
             <LevelMap
               game={route.game}

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { Route } from '../App'
 import { Back, Check, GameIcon, Lock } from '../components/Icons'
 import { MODULES } from '../games'
-import { gameById, type GameId } from '../games/registry'
+import { fullName, gameById, type GameId } from '../games/registry'
 import { currentLevel, doneCount, isDone, progressOf, useSave } from '../lib/store'
 
 export function LevelMap({ game, go, back }: { game: GameId; go: (r: Route) => void; back: () => void }) {
@@ -62,7 +62,7 @@ export function LevelMap({ game, go, back }: { game: GameId; go: (r: Route) => v
           <GameIcon id={game} />
         </span>
         <div>
-          <h1>{meta.name}</h1>
+          <h1>{fullName(meta)}</h1>
           <span className="sub">
             {doneCount(p, meta)}
             {meta.maxLevel ? ` / ${meta.maxLevel}` : ''} {doneCount(p, meta) > 1 ? 'terminés' : 'terminé'}

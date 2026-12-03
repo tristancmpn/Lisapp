@@ -1,24 +1,29 @@
 import { levelRng, type Rng } from '../../lib/rng'
-import { tierFor, type Tier } from '../tiers'
+import { gradeSudoku } from './grade'
 
 export interface SudokuPuzzle {
   level: number
   /** 81 cells, 0 = empty. */
   givens: Uint8Array
   solution: Uint8Array
-  tier: string
 }
 
+export type SudokuDifficulty = 1 | 2 | 3 | 4
+
 /**
- * Difficulty tiers. `clues` is the target number of given digits; `singles` means the grid
- * must be solvable with the two basic techniques only (naked + hidden singles).
+ * The four book difficulties, rated by the hardest technique needed (see grade.ts):
+ *  Facile    : hidden singles only, about 36 clues
+ *  Moyen     : naked singles are needed, about 30 clues
+ *  Difficile : pointing / claiming, pairs or triples
+ *  Expert    : X-Wing, XY-Wing, Swordfish…
+ * `floor` stops removing clues once the grid gets that sparse (easy grids stay roomy).
  */
-export const SUDOKU_TIERS: Tier<{ clues: number; singles: boolean }>[] = [
-  { from: 1, name: 'Facile', params: { clues: 38, singles: true } },
-  { from: 11, name: 'Moyen', params: { clues: 32, singles: true } },
-  { from: 41, name: 'Difficile', params: { clues: 27, singles: false } },
-  { from: 101, name: 'Expert', params: { clues: 23, singles: false } },
-]
+export const SUDOKU_DIFFICULTIES: Record<SudokuDifficulty, { name: string; min: number; max: number; floor: number }> = {
+  1: { name: 'Facile', min: 1, max: 1, floor: 36 },
+  2: { name: 'Moyen', min: 2, max: 2, floor: 30 },
+  3: { name: 'Difficile', min: 3, max: 5, floor: 0 },
+  4: { name: 'Expert', min: 6, max: 7, floor: 0 },
+}
 
 const ROW = (i: number) => Math.floor(i / 9)
 const COL = (i: number) => i % 9
@@ -30,14 +35,6 @@ export const PEERS: number[][] = Array.from({ length: 81 }, (_, i) => {
   for (let j = 0; j < 81; j++) if (j !== i && (ROW(j) === ROW(i) || COL(j) === COL(i) || BOX(j) === BOX(i))) out.push(j)
   return out
 })
-
-const UNITS: number[][] = [
-  ...Array.from({ length: 9 }, (_, r) => Array.from({ length: 9 }, (_, c) => r * 9 + c)),
-  ...Array.from({ length: 9 }, (_, c) => Array.from({ length: 9 }, (_, r) => r * 9 + c)),
-  ...Array.from({ length: 9 }, (_, b) =>
-    Array.from({ length: 9 }, (_, k) => (Math.floor(b / 3) * 3 + Math.floor(k / 3)) * 9 + (b % 3) * 3 + (k % 3)),
-  ),
-]
 
 const popcount = (m: number) => {
   let c = 0
@@ -123,66 +120,45 @@ function fillGrid(rng: Rng): Uint8Array {
   return grid
 }
 
-/** True if the grid can be finished using only naked and hidden singles. */
-export function solvableWithSingles(start: Uint8Array): boolean {
-  const g = start.slice()
-  let progress = true
-  while (progress) {
-    progress = false
-    for (let i = 0; i < 81; i++) {
-      if (g[i]) continue
-      const m = candidates(g, i)
-      if (popcount(m) === 1) {
-        g[i] = Math.log2(m)
-        progress = true
-      }
-    }
-    for (const unit of UNITS) {
-      for (let d = 1; d <= 9; d++) {
-        let spot = -1
-        let count = 0
-        let placed = false
-        for (const i of unit) {
-          if (g[i] === d) placed = true
-          else if (!g[i] && candidates(g, i) & (1 << d)) {
-            spot = i
-            count++
-          }
-        }
-        if (!placed && count === 1) {
-          g[spot] = d
-          progress = true
-        }
-      }
-    }
-  }
-  return g.every((v) => v !== 0)
-}
+const cache = new Map<string, SudokuPuzzle>()
 
-const cache = new Map<number, SudokuPuzzle>()
-
-export function generateSudoku(level: number): SudokuPuzzle {
-  const hit = cache.get(level)
+/**
+ * Level `level` of a difficulty: a full grid, then clues removed in symmetric pairs (like in
+ * books) as long as the grid stays solvable with that difficulty's techniques. If it ends up
+ * too easy, try another grid.
+ */
+export function generateSudoku(difficulty: SudokuDifficulty, level: number): SudokuPuzzle {
+  const key = `${difficulty}:${level}`
+  const hit = cache.get(key)
   if (hit) return hit
-  const tier = tierFor(SUDOKU_TIERS, level)
-  const rng = levelRng('sudoku', level)
-  const solution = fillGrid(rng)
-  const givens = solution.slice()
-  const order = Array.from({ length: 81 }, (_, i) => i)
-  for (let k = 80; k > 0; k--) {
-    const j = Math.floor(rng() * (k + 1))
-    ;[order[k], order[j]] = [order[j], order[k]]
+  const { min, max, floor } = SUDOKU_DIFFICULTIES[difficulty]
+  for (let attempt = 0; ; attempt++) {
+    const rng = levelRng(`sudoku${difficulty}`, level, attempt)
+    const solution = fillGrid(rng)
+    const givens = solution.slice()
+    const order = Array.from({ length: 41 }, (_, i) => i)
+    for (let k = 40; k > 0; k--) {
+      const j = Math.floor(rng() * (k + 1))
+      ;[order[k], order[j]] = [order[j], order[k]]
+    }
+    let clues = 81
+    for (const i of order) {
+      if (clues <= floor) break
+      const j = 80 - i
+      const a = givens[i]
+      const b = givens[j]
+      givens[i] = 0
+      givens[j] = 0
+      if (gradeSudoku(givens, max) <= max) clues -= i === j ? 1 : 2
+      else {
+        givens[i] = a
+        givens[j] = b
+      }
+    }
+    if (gradeSudoku(givens, max) >= min) {
+      const puzzle = { level, givens, solution }
+      cache.set(key, puzzle)
+      return puzzle
+    }
   }
-  let clues = 81
-  for (const i of order) {
-    if (clues <= tier.params.clues) break
-    const keep = givens[i]
-    givens[i] = 0
-    const ok = countSolutions(givens.slice(), 2) === 1 && (!tier.params.singles || solvableWithSingles(givens))
-    if (ok) clues--
-    else givens[i] = keep
-  }
-  const puzzle = { level, givens, solution, tier: tier.name }
-  cache.set(level, puzzle)
-  return puzzle
 }

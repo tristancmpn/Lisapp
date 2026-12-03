@@ -1,6 +1,7 @@
 .sdk-wrap {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   width: 100%;
@@ -142,4 +143,12 @@
 
 .sdk-key:active {
   background: var(--segment);
+}
+
+.sdk-full {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
 }

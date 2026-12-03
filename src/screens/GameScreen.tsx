@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Back, Clock, Levels, Pause, Play } from '../components/Icons'
 import { Confetti } from '../components/Confetti'
 import { MODULES } from '../games'
-import { gameById, type GameId } from '../games/registry'
-import { clearInProgress, getSave, inProgress, isDone, progressOf, recordWin, saveInProgress } from '../lib/store'
+import { fullName, gameById, type GameId } from '../games/registry'
+import { addXp, clearInProgress, getSave, inProgress, isDone, progressOf, recordWin, saveInProgress, settingsOf, useSave } from '../lib/store'
 import { playerLevel } from '../lib/xp'
 
 const fmt = (ms: number) => {
@@ -42,6 +42,9 @@ export function GameScreen({
   const [elapsed, setElapsed] = useState(resume?.elapsed ?? 0)
   const [paused, setPaused] = useState(false)
   const [win, setWin] = useState<WinInfo | null>(null)
+  const [confirmRestart, setConfirmRestart] = useState(false)
+  const [toast, setToast] = useState<{ id: number; text: string; xp: number; levelUp: number | null } | null>(null)
+  const { showTimer } = settingsOf(useSave())
   const elapsedRef = useRef(elapsed)
   useEffect(() => {
     elapsedRef.current = elapsed
@@ -49,7 +52,7 @@ export function GameScreen({
 
   // Timer: runs while playing, stops when paused, won, or the app goes to the background.
   useEffect(() => {
-    if (paused || win) return
+    if (paused || win || confirmRestart) return
     let last = performance.now()
     const id = setInterval(() => {
       if (document.hidden) {
@@ -61,7 +64,7 @@ export function GameScreen({
       last = now
     }, 250)
     return () => clearInterval(id)
-  }, [paused, win])
+  }, [paused, win, confirmRestart])
 
   useEffect(() => {
     const onHide = () => document.hidden && setPaused(true)
@@ -107,8 +110,34 @@ export function GameScreen({
     lastData.current = undefined
     setElapsed(0)
     setPaused(false)
+    setConfirmRestart(false)
     setAttempt((a) => a + 1)
   }
+
+  const askRestart = useCallback(
+    (force?: boolean) => {
+      if (force || MODULES[game].quickRestart) restart()
+      else setConfirmRestart(true)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [game, level],
+  )
+
+  // XP earned mid-game (2048 milestones).
+  const reward = useCallback(
+    (xp: number, text: string) => {
+      const before = playerLevel(getSave().xp).level
+      addXp(game, xp)
+      const after = playerLevel(getSave().xp).level
+      setToast({ id: Date.now(), text, xp, levelUp: after > before ? after : null })
+    },
+    [game],
+  )
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 2600)
+    return () => clearTimeout(t)
+  }, [toast])
 
   const mod = MODULES[game]
   const Game = mod.Component
@@ -123,28 +152,40 @@ export function GameScreen({
           </button>
         </div>
         <div className="topbar__title">
-          <strong>
-            {meta.unit} {level}
-          </strong>
-          <span>{meta.name}</span>
+          {meta.endless ? (
+            <strong>{meta.name}</strong>
+          ) : (
+            <>
+              <strong>
+                {meta.unit} {level}
+              </strong>
+              <span>{fullName(meta)}</span>
+            </>
+          )}
         </div>
-        <div style={{ display: 'flex' }}>
-          <button className="icon-btn" aria-label="Choisir un niveau" onClick={openLevels} disabled={!!win}>
-            <Levels />
-          </button>
+        <div style={{ display: 'flex', width: 88, justifyContent: 'flex-end' }}>
+          {!meta.endless && (
+            <button className="icon-btn" aria-label="Choisir un niveau" onClick={openLevels} disabled={!!win}>
+              <Levels />
+            </button>
+          )}
           <button className="icon-btn" aria-label="Pause" onClick={() => setPaused(true)} disabled={!!win}>
             <Pause />
           </button>
         </div>
       </div>
 
-      <div className="stats">
-        <span>
-          <Clock />
-          {fmt(elapsed)}
-        </span>
-        <span>{subtitle}</span>
-      </div>
+      {!meta.endless && (
+        <div className="stats">
+          {showTimer && (
+            <span>
+              <Clock />
+              {fmt(elapsed)}
+            </span>
+          )}
+          <span>{subtitle}</span>
+        </div>
+      )}
 
       <Game
         key={attempt}
@@ -154,25 +195,63 @@ export function GameScreen({
         onChange={onChange}
         onWin={onWin}
         color={meta.color}
+        restart={askRestart}
+        reward={reward}
       />
 
       <AnimatePresence>
-        {paused && !win && (
+        {toast && (
+          <motion.div
+            key={toast.id}
+            className="toast"
+            initial={{ opacity: 0, y: -16, x: '-50%' }}
+            animate={{ opacity: 1, y: 0, x: '-50%' }}
+            exit={{ opacity: 0, y: -16, x: '-50%' }}
+          >
+            <strong>{toast.text}</strong>
+            <span style={{ color: meta.color }}>+{toast.xp} XP</span>
+            {toast.levelUp && <span className="toast__lvl">Tu passes niveau {toast.levelUp} !</span>}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {paused && !win && !confirmRestart && (
           <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <motion.div className="sheet" initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }} transition={{ type: 'spring', stiffness: 420, damping: 36 }}>
               <h2>Pause</h2>
-              <p className="sub">
-                {meta.name} · {meta.unit} {level} · {fmt(elapsed)}
-              </p>
+              <p className="sub">{meta.endless ? meta.name : `${fullName(meta)} · ${meta.unit} ${level}${showTimer ? ` · ${fmt(elapsed)}` : ''}`}</p>
               <button className="primary-btn" style={{ background: meta.color }} onClick={() => setPaused(false)}>
                 <Play size={18} />
                 Reprendre
               </button>
-              <button className="secondary-btn" onClick={restart}>
-                Recommencer le niveau
+              <button className="secondary-btn" onClick={() => (meta.endless ? setConfirmRestart(true) : restart())}>
+                {meta.endless ? 'Nouvelle partie' : 'Recommencer le niveau'}
               </button>
               <button className="secondary-btn" onClick={back}>
                 Quitter
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {confirmRestart && !win && (
+          <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setConfirmRestart(false)}>
+            <motion.div
+              className="sheet"
+              initial={{ y: 80 }}
+              animate={{ y: 0 }}
+              exit={{ y: 80 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2>{meta.endless ? 'Nouvelle partie ?' : 'Recommencer ?'}</h2>
+              <p className="sub">{meta.endless ? 'La partie en cours sera perdue.' : 'Ta grille sera effacée et le chrono remis à zéro.'}</p>
+              <button className="primary-btn" style={{ background: meta.color }} onClick={restart}>
+                {meta.endless ? 'Nouvelle partie' : 'Recommencer'}
+              </button>
+              <button className="secondary-btn" onClick={() => setConfirmRestart(false)}>
+                Continuer
               </button>
             </motion.div>
           </motion.div>

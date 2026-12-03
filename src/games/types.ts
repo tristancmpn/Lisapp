@@ -9,4 +9,8 @@ export interface GameProps<Saved = unknown> {
   /** Called once when the level is solved. */
   onWin: () => void
   color: string
+  /** Asks to start the level over (the screen confirms first when it's worth it). */
+  restart: (force?: boolean) => void
+  /** XP earned mid-game (2048 milestones), shown as a small toast. */
+  reward?: (xp: number, text: string) => void
 }

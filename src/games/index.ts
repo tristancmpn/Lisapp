@@ -18,12 +18,17 @@ export interface GameModule {
   subtitle: (level: number) => string
   /** Label shown in the level list above the first level of a new tier. */
   section: (level: number) => string | null
+  /** Short levels: restarting needs no confirmation. */
+  quickRestart?: boolean
 }
 
 export const MODULES: Record<GameId, GameModule> = {
   nonogram: nonogramModule,
   nonohard: nonohardModule,
-  sudoku: sudokuModule,
+  sudoku1: sudokuModule(1),
+  sudoku2: sudokuModule(2),
+  sudoku3: sudokuModule(3),
+  sudoku4: sudokuModule(4),
   sort: sortModule,
   queens: queensModule,
   mines: minesModule,

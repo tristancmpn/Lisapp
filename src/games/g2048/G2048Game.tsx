@@ -1,14 +1,18 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Undo } from '../../components/Icons'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { progressOf, raiseStat, useSave } from '../../lib/store'
 import type { GameProps } from '../types'
-import { canMove, initialTiles, levelSpec, reserveIds, slide, spawn, type Dir, type Tile } from './logic'
+import { canMove, CLASSIC, FIRST_MILESTONE, initialTiles, reserveIds, slide, spawn, type Dir, type Tile } from './logic'
 import './g2048.css'
 
 export interface G2048Save {
   tiles: Tile[]
+  /** Random seed of this game (which tiles appear where). */
+  seed: number
   spawns: number
   score: number
+  /** Highest milestone celebrated in this game. */
+  top: number
 }
 
 interface State extends G2048Save {
@@ -38,54 +42,46 @@ const Rock = () => (
   </svg>
 )
 
-export function G2048Game({ level, initial, paused, onChange, onWin, color }: GameProps<G2048Save>) {
-  const spec = useMemo(() => levelSpec(level), [level])
-  const n = spec.size
-  const start = (): State => ({ tiles: initialTiles(spec), spawns: 2, score: 0, over: false })
-  const [state, setState] = useState<State>(() => {
-    if (!initial?.tiles) return start()
-    reserveIds(initial.tiles)
-    return { ...initial, over: false }
-  })
-  const [history, setHistory] = useState<State[]>([])
-  const best = state.tiles.reduce((m, t) => Math.max(m, t.v), 0)
-  const won = best >= spec.target
+const milestoneXp = (m: number) => 10 + 6 * (Math.log2(m) - 6)
 
-  const onWinRef = useRef(onWin)
-  useLayoutEffect(() => {
-    onWinRef.current = onWin
-  }, [onWin])
-  useEffect(() => {
-    if (!won) return
-    const t = setTimeout(() => onWinRef.current(), 700)
-    return () => clearTimeout(t)
-  }, [won])
+export function G2048Game({ initial, paused, onChange, color, restart, reward }: GameProps<G2048Save>) {
+  const spec = CLASSIC
+  const n = spec.size
+  const [state, setState] = useState<State>(() => {
+    if (initial?.tiles && initial.seed !== undefined) {
+      reserveIds(initial.tiles)
+      return { ...initial, over: !canMove(spec, initial.tiles) }
+    }
+    const seed = Math.floor(Math.random() * 2 ** 31)
+    return { tiles: initialTiles(spec, seed), seed, spawns: 2, score: 0, top: 0, over: false }
+  })
+  const stats = progressOf(useSave(), 'g2048').stats ?? {}
+  // Record at the start of this game, to say "new record" at the end.
+  const [recordBefore] = useState(() => stats.bestScore ?? 0)
+  const bestScore = Math.max(stats.bestScore ?? 0, state.score)
+  const biggest = state.tiles.reduce((m, t) => Math.max(m, t.v), 0)
+  const nextMilestone = Math.max(FIRST_MILESTONE, state.top * 2)
 
   const move = (dir: Dir) => {
-    if (won || paused || state.over) return
+    if (paused || state.over) return
     const res = slide(spec, state.tiles, dir)
     if (!res) return
-    const added = spawn(spec, res.tiles, state.spawns)
+    const added = spawn(spec, res.tiles, state.seed, state.spawns)
     const tiles = added ? [...res.tiles, added] : res.tiles
-    const next: State = { tiles, spawns: state.spawns + 1, score: state.score + res.gained, over: !canMove(spec, tiles) }
-    setHistory((h) => [...h.slice(-49), state])
+    const big = tiles.reduce((m, t) => Math.max(m, t.v), 0)
+    let top = state.top
+    const everBefore = stats.bestTile ?? 0
+    while (big >= Math.max(FIRST_MILESTONE, top * 2)) {
+      top = Math.max(FIRST_MILESTONE, top * 2)
+      const full = milestoneXp(top)
+      // Full XP the first time she ever gets there, a little after that.
+      reward?.(top > everBefore ? full : Math.ceil(full / 4), `Palier ${top} atteint !`)
+    }
+    const next: State = { tiles, seed: state.seed, spawns: state.spawns + 1, score: state.score + res.gained, top, over: !canMove(spec, tiles) }
     setState(next)
-    onChange({ tiles: next.tiles, spawns: next.spawns, score: next.score })
-  }
-
-  const undo = () => {
-    if (!history.length || won) return
-    const prev = history[history.length - 1]
-    setHistory((h) => h.slice(0, -1))
-    setState(prev)
-    onChange({ tiles: prev.tiles, spawns: prev.spawns, score: prev.score })
-  }
-
-  const retry = () => {
-    const s = start()
-    setHistory([])
-    setState(s)
-    onChange({ tiles: s.tiles, spawns: s.spawns, score: s.score })
+    onChange({ tiles: next.tiles, seed: next.seed, spawns: next.spawns, score: next.score, top: next.top })
+    raiseStat('g2048', 'bestScore', next.score)
+    raiseStat('g2048', 'bestTile', big)
   }
 
   // Keyboard arrows (computer).
@@ -136,12 +132,18 @@ export function G2048Game({ level, initial, paused, onChange, onWin, color }: Ga
       <div className="g2-wrap">
         <div className="g2-head">
           <div className="g2-goal">
-            <span>Objectif</span>
-            <strong style={{ background: styleFor(spec.target).bg, color: styleFor(spec.target).fg }}>{spec.target}</strong>
+            <span>Prochain palier</span>
+            <strong style={{ background: styleFor(nextMilestone).bg, color: styleFor(nextMilestone).fg }}>{nextMilestone}</strong>
           </div>
-          <div className="g2-score">
-            <span>Score</span>
-            <strong>{state.score}</strong>
+          <div className="g2-scores">
+            <div className="g2-score">
+              <span>Score</span>
+              <strong>{state.score}</strong>
+            </div>
+            <div className="g2-score">
+              <span>Meilleur</span>
+              <strong>{bestScore}</strong>
+            </div>
           </div>
         </div>
         <div
@@ -179,24 +181,24 @@ export function G2048Game({ level, initial, paused, onChange, onWin, color }: Ga
         <p className="g2-help">Fais glisser pour assembler les tuiles identiques.</p>
       </div>
 
-      <div className="toolbar" style={{ justifyContent: 'center' }}>
-        <button className="tool" onClick={undo} disabled={!history.length || won}>
-          <Undo />
-          Annuler
-        </button>
-      </div>
-
       <AnimatePresence>
-        {state.over && !won && (
+        {state.over && (
           <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <motion.div className="sheet" initial={{ y: 200 }} animate={{ y: 0 }} exit={{ y: 200 }} transition={{ type: 'spring', stiffness: 380, damping: 32 }}>
               <h2>Plus de place !</h2>
-              <p className="sub">Tu es arrivée à {best}. Annule quelques coups ou recommence.</p>
-              <button className="primary-btn" style={{ background: color }} onClick={retry}>
-                Recommencer
-              </button>
-              <button className="secondary-btn" onClick={undo} disabled={!history.length}>
-                Annuler le dernier coup
+              <p className="sub">{state.score > recordBefore ? 'Nouveau record !' : `Plus grosse tuile : ${biggest}`}</p>
+              <div className="sheet__stats">
+                <div className="sheet__stat">
+                  <strong style={{ color }}>{state.score}</strong>
+                  <span>Score</span>
+                </div>
+                <div className="sheet__stat">
+                  <strong>{bestScore}</strong>
+                  <span>Meilleur</span>
+                </div>
+              </div>
+              <button className="primary-btn" style={{ background: color }} onClick={() => restart(true)}>
+                Nouvelle partie
               </button>
             </motion.div>
           </motion.div>

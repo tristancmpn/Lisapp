@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Check, Undo } from '../../components/Icons'
+import { Check, Restart } from '../../components/Icons'
 import type { GameProps } from '../types'
 import { CAPACITY, canPour, generateSort, isSolved, isTubeDone, pour, SORT_COLORS, type Tubes } from './logic'
 import './sort.css'
@@ -8,13 +8,6 @@ import './sort.css'
 export interface SortSave {
   tubes: number[][]
 }
-
-const Restart = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3 12a9 9 0 1 0 3-6.7" />
-    <path d="M3 4v5h5" />
-  </svg>
-)
 
 function Tube({ units, selected, done, onClick, index }: { units: number[]; selected: boolean; done: boolean; onClick: () => void; index: number }) {
   const controls = useAnimationControls()
@@ -54,10 +47,9 @@ function Tube({ units, selected, done, onClick, index }: { units: number[]; sele
   )
 }
 
-export function SortGame({ level, initial, paused, onChange, onWin }: GameProps<SortSave>) {
+export function SortGame({ level, initial, paused, onChange, onWin, restart }: GameProps<SortSave>) {
   const start = useMemo(() => generateSort(level), [level])
   const [tubes, setTubes] = useState<Tubes>(() => (initial?.tubes?.length === start.length ? initial.tubes : start))
-  const [history, setHistory] = useState<Tubes[]>([])
   const [selected, setSelected] = useState<number | null>(null)
   const won = useMemo(() => isSolved(tubes), [tubes])
 
@@ -80,29 +72,11 @@ export function SortGame({ level, initial, paused, onChange, onWin }: GameProps<
     if (selected === i) return setSelected(null)
     if (canPour(tubes, selected, i)) {
       const next = pour(tubes, selected, i).tubes
-      setHistory((h) => [...h.slice(-199), tubes])
       setTubes(next)
       onChange({ tubes: next })
       setSelected(null)
     } else if (tubes[i].length && !isTubeDone(tubes[i])) setSelected(i)
     else setSelected(null)
-  }
-
-  const undo = () => {
-    if (!history.length || won) return
-    const prev = history[history.length - 1]
-    setHistory((h) => h.slice(0, -1))
-    setTubes(prev)
-    onChange({ tubes: prev })
-    setSelected(null)
-  }
-
-  const restart = () => {
-    if (won) return
-    setHistory((h) => [...h, tubes])
-    setTubes(start)
-    onChange({ tubes: start })
-    setSelected(null)
   }
 
   // Two balanced rows when there are many tubes.
@@ -121,12 +95,8 @@ export function SortGame({ level, initial, paused, onChange, onWin }: GameProps<
           </div>
         ))}
       </div>
-      <div className="toolbar" style={{ justifyContent: 'center', gap: 40 }}>
-        <button className="tool" onClick={undo} disabled={!history.length || won}>
-          <Undo />
-          Annuler
-        </button>
-        <button className="tool" onClick={restart} disabled={won}>
+      <div className="toolbar" style={{ justifyContent: 'center' }}>
+        <button className="tool" onClick={() => restart()} disabled={won}>
           <Restart />
           Recommencer
         </button>

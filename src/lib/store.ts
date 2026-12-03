@@ -12,6 +12,8 @@ export interface GameProgress {
   best: Record<number, number>
   /** Unfinished levels, to resume where she left off (the few most recent ones). */
   saves?: Record<number, InProgress>
+  /** Game-specific records (2048: best score, best tile). */
+  stats?: Record<string, number>
   /** @deprecated single slot from the first version, still read for old saves. */
   saved?: { level: number; data: unknown; elapsed: number }
 }
@@ -24,11 +26,21 @@ export interface InProgress {
 
 const MAX_SAVES = 5
 
+export interface Settings {
+  /** Show wrong sudoku digits in red. */
+  sudokuErrors: boolean
+  /** Show the timer while playing. */
+  showTimer: boolean
+}
+
+export const DEFAULT_SETTINGS: Settings = { sudokuErrors: true, showTimer: true }
+
 export interface SaveData {
   v: 1
   xp: number
   games: Partial<Record<GameId, GameProgress>>
   lastGame?: GameId
+  settings?: Partial<Settings>
 }
 
 const KEY = 'lisapp:save'
@@ -80,6 +92,26 @@ export function progressOf(save: SaveData, game: GameId): GameProgress {
 function updateGame(game: GameId, fn: (p: GameProgress) => GameProgress, extra?: Partial<SaveData>) {
   const current = progressOf(state, game)
   commit({ ...state, ...extra, games: { ...state.games, [game]: fn(current) } })
+}
+
+export function settingsOf(save: SaveData): Settings {
+  return { ...DEFAULT_SETTINGS, ...save.settings }
+}
+
+export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
+  commit({ ...state, settings: { ...state.settings, [key]: value } })
+}
+
+/** XP earned outside a level win (2048 milestones). */
+export function addXp(game: GameId, xp: number) {
+  commit({ ...state, xp: state.xp + xp, lastGame: game })
+}
+
+/** Keeps the highest value seen for a game record. */
+export function raiseStat(game: GameId, key: string, value: number) {
+  const p = progressOf(state, game)
+  if ((p.stats?.[key] ?? 0) >= value) return
+  updateGame(game, (q) => ({ ...q, stats: { ...q.stats, [key]: value } }))
 }
 
 /** Records a win. Returns the XP earned. */

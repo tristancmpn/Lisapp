@@ -43,10 +43,10 @@ export const Clock = ({ size = 16 }: P) => (
   </svg>
 )
 
-export const Undo = ({ size = 26 }: P) => (
+export const Restart = ({ size = 26 }: P) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M9 14L4 9l5-5" />
-    <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+    <path d="M3 12a9 9 0 1 0 3-6.7" />
+    <path d="M3 4v5h5" />
   </svg>
 )
 
@@ -83,9 +83,14 @@ export const Settings = ({ size = 22 }: P) => (
 )
 
 /** Placeholder game icons (to be redrawn later, per Tristan's feedback). */
-export function GameIcon({ id }: { id: GameId }) {
+export function GameIcon({ id }: { id: GameId | 'sudoku' }) {
   const common = { width: 24, height: 24, viewBox: '0 0 24 24', 'aria-hidden': true } as const
   switch (id) {
+    case 'sudoku1':
+    case 'sudoku2':
+    case 'sudoku3':
+    case 'sudoku4':
+      return <GameIcon id="sudoku" />
     case 'nonogram':
       return (
         <svg {...common} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">

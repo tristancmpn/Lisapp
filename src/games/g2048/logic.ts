@@ -10,37 +10,18 @@ export interface Tile {
   fresh?: boolean
 }
 
-export interface Level2048 {
-  level: number
+export interface Board2048 {
   size: number
-  target: number
+  /** Cells that tiles can't enter (the engine supports them; the classic game has none). */
   rocks: number[]
 }
 
 export type Dir = 'up' | 'down' | 'left' | 'right'
 
-/**
- * Levels ("paliers"):
- *  1–7  : classic 4×4, reach 128, 256 … 8192.
- *  8+   : 5×5 board with fixed rocks (more and more of them), reach 2048.
- *         Rock positions and the tiles that appear are fixed per level.
- */
-export function levelSpec(level: number): Level2048 {
-  if (level <= 7) return { level, size: 4, target: 2 ** (6 + level), rocks: [] }
-  const size = 5
-  const count = Math.min(7, 1 + Math.floor((level - 8) / 12))
-  const rng = levelRng('g2048-rocks', level)
-  const rocks = new Set<number>()
-  while (rocks.size < count) {
-    const i = Math.floor(rng() * size * size)
-    // Keep the four corners free: corners are where players build.
-    const r = Math.floor(i / size)
-    const c = i % size
-    if ((r === 0 || r === size - 1) && (c === 0 || c === size - 1)) continue
-    rocks.add(i)
-  }
-  return { level, size, target: 2048, rocks: [...rocks] }
-}
+export const CLASSIC: Board2048 = { size: 4, rocks: [] }
+
+/** Milestones ("paliers") celebrated during a game: 128, 256 … and on. */
+export const FIRST_MILESTONE = 128
 
 let nextId = 1
 export const newId = () => nextId++
@@ -49,20 +30,23 @@ export const reserveIds = (tiles: Tile[]) => {
   for (const t of tiles) nextId = Math.max(nextId, t.id + 1)
 }
 
-/** Adds a 2 (90%) or a 4 on a free cell, chosen deterministically from the spawn number. */
-export function spawn(spec: Level2048, tiles: Tile[], spawnIndex: number): Tile | null {
+/**
+ * Adds a 2 (90%) or a 4 on a free cell. Random per game (seed) but fixed by the spawn number,
+ * so a resumed game continues exactly as it would have.
+ */
+export function spawn(spec: Board2048, tiles: Tile[], seed: number, spawnIndex: number): Tile | null {
   const taken = new Set([...spec.rocks, ...tiles.map((t) => t.r * spec.size + t.c)])
   const free: number[] = []
   for (let i = 0; i < spec.size * spec.size; i++) if (!taken.has(i)) free.push(i)
   if (!free.length) return null
-  const rng = levelRng('g2048', spec.level, spawnIndex)
+  const rng = levelRng('g2048', seed, spawnIndex)
   const cell = free[Math.floor(rng() * free.length)]
   return { id: newId(), v: rng() < 0.9 ? 2 : 4, r: Math.floor(cell / spec.size), c: cell % spec.size, fresh: true }
 }
 
-export function initialTiles(spec: Level2048): Tile[] {
-  const a = spawn(spec, [], 0)!
-  const b = spawn(spec, [a], 1)!
+export function initialTiles(spec: Board2048, seed: number): Tile[] {
+  const a = spawn(spec, [], seed, 0)!
+  const b = spawn(spec, [a], seed, 1)!
   return [a, b]
 }
 
@@ -70,7 +54,7 @@ export function initialTiles(spec: Level2048): Tile[] {
  * Slides every tile in `dir`. Rocks split lines into independent segments.
  * Returns null if nothing moves.
  */
-export function slide(spec: Level2048, tiles: Tile[], dir: Dir): { tiles: Tile[]; gained: number } | null {
+export function slide(spec: Board2048, tiles: Tile[], dir: Dir): { tiles: Tile[]; gained: number } | null {
   const n = spec.size
   const rock = new Set(spec.rocks)
   const at = new Map<number, Tile>()
@@ -120,6 +104,6 @@ export function slide(spec: Level2048, tiles: Tile[], dir: Dir): { tiles: Tile[]
   return moved ? { tiles: out, gained } : null
 }
 
-export function canMove(spec: Level2048, tiles: Tile[]): boolean {
+export function canMove(spec: Board2048, tiles: Tile[]): boolean {
   return (['up', 'down', 'left', 'right'] as Dir[]).some((d) => slide(spec, tiles, d) !== null)
 }

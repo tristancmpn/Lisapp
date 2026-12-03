@@ -1,8 +1,9 @@
 import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Undo } from '../../components/Icons'
+import { Restart } from '../../components/Icons'
+import { settingsOf, useSave } from '../../lib/store'
 import type { GameProps } from '../types'
-import { generateSudoku, PEERS } from './generator'
+import { generateSudoku, PEERS, type SudokuDifficulty } from './generator'
 import './sudoku.css'
 
 export interface SudokuSave {
@@ -29,13 +30,22 @@ const Pencil = () => (
   </svg>
 )
 
-export function SudokuGame({ level, initial, paused, onChange, onWin, color }: GameProps<SudokuSave>) {
-  const puzzle = useMemo(() => generateSudoku(level), [level])
+export function SudokuGame({
+  difficulty,
+  level,
+  initial,
+  paused,
+  onChange,
+  onWin,
+  color,
+  restart,
+}: GameProps<SudokuSave> & { difficulty: SudokuDifficulty }) {
+  const puzzle = useMemo(() => generateSudoku(difficulty, level), [difficulty, level])
+  const showErrors = settingsOf(useSave()).sudokuErrors
   const [state, setState] = useState<Snapshot>(() => ({
     values: initial?.values?.length === 81 ? Uint8Array.from(initial.values) : puzzle.givens.slice(),
     notes: initial?.notes?.length === 81 ? Uint16Array.from(initial.notes) : new Uint16Array(81),
   }))
-  const [history, setHistory] = useState<Snapshot[]>([])
   const [selected, setSelected] = useState<number>(() => puzzle.givens.findIndex((v) => v === 0))
   const [notesMode, setNotesMode] = useState(false)
   const { values, notes } = state
@@ -52,7 +62,6 @@ export function SudokuGame({ level, initial, paused, onChange, onWin, color }: G
   }, [won])
 
   const commit = (next: Snapshot) => {
-    setHistory((h) => [...h.slice(-199), state])
     setState(next)
     onChange({ values: Array.from(next.values), notes: Array.from(next.notes) })
   }
@@ -70,8 +79,8 @@ export function SudokuGame({ level, initial, paused, onChange, onWin, color }: G
     } else {
       v[selected] = v[selected] === d ? 0 : d
       n[selected] = 0
-      // A correct digit clears that digit from the notes around it.
-      if (v[selected] === puzzle.solution[selected]) for (const p of PEERS[selected]) n[p] &= ~(1 << d)
+      // A digit clears itself from the notes around it (only when right, if errors are shown).
+      if (v[selected] && (!showErrors || v[selected] === puzzle.solution[selected])) for (const p of PEERS[selected]) n[p] &= ~(1 << d)
     }
     commit({ values: v, notes: n })
   }
@@ -83,14 +92,6 @@ export function SudokuGame({ level, initial, paused, onChange, onWin, color }: G
     v[selected] = 0
     n[selected] = 0
     commit({ values: v, notes: n })
-  }
-
-  const undo = () => {
-    if (!history.length || won) return
-    const prev = history[history.length - 1]
-    setHistory((h) => h.slice(0, -1))
-    setState(prev)
-    onChange({ values: Array.from(prev.values), notes: Array.from(prev.notes) })
   }
 
   // Physical keyboard (handy on a computer).
@@ -118,14 +119,15 @@ export function SudokuGame({ level, initial, paused, onChange, onWin, color }: G
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // How many of each digit are correctly placed (a digit disappears from the pad at 9).
+  // How many of each digit are placed (a digit disappears from the pad at 9). Without error
+  // display, every digit counts, so the pad doesn't give away mistakes.
   const placed = useMemo(() => {
     const count = new Array(10).fill(0)
     values.forEach((v, i) => {
-      if (v && v === puzzle.solution[i]) count[v]++
+      if (v && (!showErrors || v === puzzle.solution[i])) count[v]++
     })
     return count
-  }, [values, puzzle])
+  }, [values, puzzle, showErrors])
 
   const selValue = selected >= 0 ? values[selected] : 0
   const sr = Math.floor(selected / 9)
@@ -138,7 +140,7 @@ export function SudokuGame({ level, initial, paused, onChange, onWin, color }: G
     const c = i % 9
     const b = Math.floor(r / 3) * 3 + Math.floor(c / 3)
     const v = values[i]
-    const wrong = v !== 0 && v !== puzzle.solution[i]
+    const wrong = showErrors && v !== 0 && v !== puzzle.solution[i]
     const cls = ['sdk-cell']
     if (c % 3 === 2 && c !== 8) cls.push('thick-r')
     if (r % 3 === 2 && r !== 8) cls.push('thick-b')
@@ -179,12 +181,13 @@ export function SudokuGame({ level, initial, paused, onChange, onWin, color }: G
         <div className={`sdk-grid${won ? ' is-won' : ''}`} style={{ filter: paused ? 'blur(10px)' : undefined, ['--win' as string]: color }}>
           {cells}
         </div>
+        {!won && values.every((v) => v !== 0) && <p className="sdk-full">La grille est pleine mais il y a une erreur quelque part.</p>}
       </div>
 
       <div className="sdk-tools">
-        <button className="tool" onClick={undo} disabled={!history.length || won}>
-          <Undo />
-          Annuler
+        <button className="tool" onClick={() => restart()} disabled={won}>
+          <Restart />
+          Recommencer
         </button>
         <button className="tool" onClick={erase} disabled={!canEdit}>
           <Eraser />

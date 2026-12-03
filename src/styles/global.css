@@ -534,3 +534,154 @@ p {
   padding: 6px 14px;
   border-radius: 99px;
 }
+
+/* Small celebration that doesn't stop the game (2048 milestones). */
+.toast {
+  position: absolute;
+  top: calc(var(--safe-top, 0px) + 64px);
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 22px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgba(30, 34, 53, 0.16);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.toast strong {
+  font-size: 17px;
+}
+
+.toast span {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.toast__lvl {
+  color: var(--muted);
+}
+
+/* Bottom sheet with a list of choices (sudoku difficulty). */
+.sheet--list {
+  align-items: stretch;
+  text-align: left;
+}
+
+.sheet--list h2,
+.sheet--list > .sub {
+  text-align: center;
+}
+
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 14px 14px 16px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.choice:active {
+  background: var(--hl-strong);
+}
+
+.choice__dots {
+  display: flex;
+  gap: 4px;
+}
+
+.choice__dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.choice__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.choice__text strong {
+  font-size: 17px;
+}
+
+/* Settings */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.setting__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.setting__text strong {
+  font-size: 16px;
+}
+
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  background: #d9dbe5;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(30, 34, 53, 0.2);
+  transition: transform 0.2s;
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  transform: translateX(20px);
+}
