@@ -1,8 +1,8 @@
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Check, Restart } from '../../components/Icons'
+import { Check, CheckCircle, Restart } from '../../components/Icons'
 import type { GameProps } from '../types'
-import { CAPACITY, canPour, generateSort, isSolved, isTubeDone, pour, SORT_COLORS, type Tubes } from './logic'
+import { CAPACITY, canPour, generateSort, isSolved, isTubeDone, pour, solvability, SORT_COLORS, type Tubes } from './logic'
 import './sort.css'
 
 export interface SortSave {
@@ -47,7 +47,7 @@ function Tube({ units, selected, done, onClick, index }: { units: number[]; sele
   )
 }
 
-export function SortGame({ level, initial, paused, onChange, onWin, restart }: GameProps<SortSave>) {
+export function SortGame({ level, initial, paused, onChange, onWin, restart, notify }: GameProps<SortSave>) {
   const start = useMemo(() => generateSort(level), [level])
   const [tubes, setTubes] = useState<Tubes>(() => (initial?.tubes?.length === start.length ? initial.tubes : start))
   const [selected, setSelected] = useState<number | null>(null)
@@ -79,6 +79,12 @@ export function SortGame({ level, initial, paused, onChange, onWin, restart }: G
     else setSelected(null)
   }
 
+  // No move is ever "wrong" here, but you can trap yourself: say whether a win is still possible.
+  const check = () => {
+    const answer = solvability(tubes)
+    notify?.(answer === 'yes' ? 'Tu peux encore gagner' : answer === 'no' ? 'Impasse : il faut recommencer' : 'Difficile à dire, continue !')
+  }
+
   // Two balanced rows when there are many tubes.
   const perRow = tubes.length > 7 ? Math.ceil(tubes.length / 2) : tubes.length
   const rows: number[][] = []
@@ -99,6 +105,10 @@ export function SortGame({ level, initial, paused, onChange, onWin, restart }: G
         <button className="tool" onClick={() => restart()} disabled={won}>
           <Restart />
           Recommencer
+        </button>
+        <button className="tool" onClick={check} disabled={won}>
+          <CheckCircle />
+          Encore possible ?
         </button>
       </div>
     </>

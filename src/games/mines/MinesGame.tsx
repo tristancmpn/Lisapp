@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Bulb } from '../../components/Icons'
 import type { GameProps } from '../types'
 import { flood, generateMines, neighbours } from './logic'
 import './mines.css'
@@ -33,7 +34,7 @@ const Shovel = () => (
   </svg>
 )
 
-export function MinesGame({ level, initial, paused, onChange, onWin, color }: GameProps<MinesSave>) {
+export function MinesGame({ level, initial, paused, onChange, onWin, color, notify }: GameProps<MinesSave>) {
   const p = useMemo(() => generateMines(level), [level])
   const { cols, rows, mines, counts, total } = p
   const size = cols * rows
@@ -125,6 +126,31 @@ export function MinesGame({ level, initial, paused, onChange, onWin, color }: Ga
     press.current = null
   }
 
+  // "Case sûre": opens a cell without a mine, next to what's already open when possible
+  // (that's where she's stuck), and makes it glow for a moment.
+  const [hinted, setHinted] = useState<number | null>(null)
+  useEffect(() => {
+    if (hinted === null) return
+    const t = setTimeout(() => setHinted(null), 1600)
+    return () => clearTimeout(t)
+  }, [hinted])
+  const safeCell = () => {
+    if (!started || won || boom !== null || paused) return
+    const closed = (i: number) => !revealed[i] && !mines[i]
+    const all = Array.from({ length: size }, (_, i) => i).filter(closed)
+    const border = all.filter((i) => neighbours(i, cols, rows).some((j) => revealed[j]))
+    const pool = border.length ? border : all
+    if (!pool.length) return
+    const i = pool[Math.floor(Math.random() * pool.length)]
+    const r = revealed.slice()
+    const f = flagged.slice()
+    f[i] = 0
+    flood(i, counts, r, f, cols, rows)
+    save({ revealed: r, flagged: f })
+    setHinted(i)
+    notify?.('Case sûre ouverte')
+  }
+
   const retry = () => {
     setBoom(null)
     save(fresh())
@@ -154,6 +180,7 @@ export function MinesGame({ level, initial, paused, onChange, onWin, color }: Ga
             if ((Math.floor(i / cols) + (i % cols)) % 2) cls.push('alt')
             if (!started && i === p.start) cls.push('is-start')
             if (i === boom) cls.push('is-boom')
+            if (i === hinted) cls.push('is-hint')
             return (
               <button
                 key={i}
@@ -202,6 +229,10 @@ export function MinesGame({ level, initial, paused, onChange, onWin, color }: Ga
             Drapeau
           </button>
         </div>
+        <button className="tool" onClick={safeCell} disabled={!started || won || lost}>
+          <Bulb />
+          Case sûre
+        </button>
       </div>
 
       <AnimatePresence>

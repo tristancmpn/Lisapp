@@ -88,3 +88,16 @@
 .mn-icon {
   display: flex;
 }
+
+.mn-cell.is-hint {
+  animation: mn-hint 1.6s ease-out;
+}
+
+@keyframes mn-hint {
+  0% {
+    box-shadow: inset 0 0 0 3px #ffc53d;
+  }
+  100% {
+    box-shadow: inset 0 0 0 3px transparent;
+  }
+}

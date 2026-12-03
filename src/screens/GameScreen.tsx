@@ -43,7 +43,7 @@ export function GameScreen({
   const [paused, setPaused] = useState(false)
   const [win, setWin] = useState<WinInfo | null>(null)
   const [confirmRestart, setConfirmRestart] = useState(false)
-  const [toast, setToast] = useState<{ id: number; text: string; xp: number; levelUp: number | null } | null>(null)
+  const [toast, setToast] = useState<{ id: number; text: string; xp?: number; levelUp?: number | null } | null>(null)
   const { showTimer } = settingsOf(useSave())
   const elapsedRef = useRef(elapsed)
   useEffect(() => {
@@ -133,6 +133,7 @@ export function GameScreen({
     },
     [game],
   )
+  const notify = useCallback((text: string) => setToast({ id: Date.now(), text }), [])
   useEffect(() => {
     if (!toast) return
     const t = setTimeout(() => setToast(null), 2600)
@@ -197,6 +198,7 @@ export function GameScreen({
         color={meta.color}
         restart={askRestart}
         reward={reward}
+        notify={notify}
       />
 
       <AnimatePresence>
@@ -209,7 +211,7 @@ export function GameScreen({
             exit={{ opacity: 0, y: -16, x: '-50%' }}
           >
             <strong>{toast.text}</strong>
-            <span style={{ color: meta.color }}>+{toast.xp} XP</span>
+            {toast.xp !== undefined && <span style={{ color: meta.color }}>+{toast.xp} XP</span>}
             {toast.levelUp && <span className="toast__lvl">Tu passes niveau {toast.levelUp} !</span>}
           </motion.div>
         )}

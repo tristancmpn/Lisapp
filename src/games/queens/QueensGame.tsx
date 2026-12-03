@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Cross, Restart } from '../../components/Icons'
+import { CheckCircle, Cross, Restart } from '../../components/Icons'
+import { checkMessage, useFlash } from '../useFlash'
 import type { GameProps } from '../types'
 import { generateQueens, REGION_COLORS } from './logic'
 import './queens.css'
@@ -20,7 +21,7 @@ const Crown = ({ size }: { size: number }) => (
   </svg>
 )
 
-export function QueensGame({ level, initial, paused, onChange, onWin, color, restart }: GameProps<QueensSave>) {
+export function QueensGame({ level, initial, paused, onChange, onWin, color, restart, notify }: GameProps<QueensSave>) {
   const puzzle = useMemo(() => generateQueens(level), [level])
   const { n, regions } = puzzle
   const [cells, setCells] = useState<number[]>(() => (initial?.cells?.length === n * n ? initial.cells : new Array(n * n).fill(EMPTY)))
@@ -103,6 +104,18 @@ export function QueensGame({ level, initial, paused, onChange, onWin, color, res
     onChange({ cells: next })
   }
 
+  // Queens where the solution has none, and crosses where a queen belongs.
+  const [flashed, flash, flashId] = useFlash()
+  const check = () => {
+    const wrong: number[] = []
+    cells.forEach((v, i) => {
+      const queenHere = puzzle.solution[Math.floor(i / n)] === i % n
+      if ((v === QUEEN && !queenHere) || (v === MARK && queenHere)) wrong.push(i)
+    })
+    flash(wrong)
+    notify?.(checkMessage(wrong.length))
+  }
+
   const border = (i: number, j: number | null) => (j === null || regions[i] !== regions[j] ? '2px solid #1E2235' : '1px solid rgba(30,34,53,0.18)')
 
   const items = []
@@ -123,6 +136,7 @@ export function QueensGame({ level, initial, paused, onChange, onWin, color, res
           borderBottom: border(i, r < n - 1 ? i + n : null),
         }}
       >
+        {flashed.has(i) && <span key={`flash${flashId}`} className="flash" />}
         {v === MARK && (
           <span className="qn-mark">
             <Cross size={14} width={2.6} />
@@ -161,6 +175,10 @@ export function QueensGame({ level, initial, paused, onChange, onWin, color, res
         <button className="tool" onClick={() => restart()} disabled={won}>
           <Restart />
           Recommencer
+        </button>
+        <button className="tool" onClick={check} disabled={won}>
+          <CheckCircle />
+          Vérifier
         </button>
       </div>
     </>

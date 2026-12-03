@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CAPACITY, colorsForLevel, generateSort, isSolvable, pour } from './logic'
+import { CAPACITY, colorsForLevel, generateSort, isSolvable, pour, solvability } from './logic'
 
 describe('tri de couleurs', () => {
   it('pours only on a matching colour and as much as fits', () => {
@@ -18,5 +18,10 @@ describe('tri de couleurs', () => {
       for (const n of counts.values()) expect(n).toBe(CAPACITY)
       expect(isSolvable(tubes), `level ${level}`).toBe(true)
     }
+  })
+
+  it('tells a real dead end apart from a position that can still be won', () => {
+    expect(solvability([[0, 1, 0, 1], [1, 0, 1, 0]])).toBe('no')
+    expect(solvability([[0, 1, 0, 1], [1, 0, 1, 0], []])).toBe('yes')
   })
 })

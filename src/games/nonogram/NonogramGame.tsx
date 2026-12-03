@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Cross, Restart, Square } from '../../components/Icons'
+import { CheckCircle, Cross, Restart, Square } from '../../components/Icons'
+import { checkMessage, useFlash } from '../useFlash'
 import type { GameProps } from '../types'
 import { generateNonogram, type NonogramPuzzle } from './generator'
 import { runs } from './solver'
@@ -20,7 +21,7 @@ export function NonogramGame(props: GameProps<NonogramSave>) {
 }
 
 /** The playable board, for any nonogram (generated levels or the hand-picked hard ones). */
-export function NonogramBoard({ puzzle, initial, paused, onChange, onWin, color, restart }: GameProps<NonogramSave> & { puzzle: NonogramPuzzle }) {
+export function NonogramBoard({ puzzle, initial, paused, onChange, onWin, color, restart, notify }: GameProps<NonogramSave> & { puzzle: NonogramPuzzle }) {
   const n = puzzle.size
   const [cells, setCells] = useState<Uint8Array>(() =>
     initial?.cells?.length === n * n ? Uint8Array.from(initial.cells) : new Uint8Array(n * n),
@@ -145,6 +146,17 @@ export function NonogramBoard({ puzzle, initial, paused, onChange, onWin, color,
     }
   }
 
+  // Filled cells that should be empty, and crosses on cells that should be filled.
+  const [flashed, flash, flashId] = useFlash()
+  const check = () => {
+    const wrong: number[] = []
+    cells.forEach((v, i) => {
+      if ((v === FILL && !puzzle.solution[i]) || (v === MARK && puzzle.solution[i])) wrong.push(i)
+    })
+    flash(wrong)
+    notify?.(checkMessage(wrong.length))
+  }
+
   const activeR = active === null || won ? -1 : Math.floor(active / n)
   const activeC = active === null || won ? -1 : active % n
   const fillColor = won ? color : '#3E2352'
@@ -200,6 +212,7 @@ export function NonogramBoard({ puzzle, initial, paused, onChange, onWin, color,
               transition={won ? { delay: (r + c) * 0.025, duration: 0.35 } : { duration: 0.12 }}
             />
           )}
+          {flashed.has(i) && <span key={`flash${flashId}`} className="flash" />}
           {v === MARK && !won && (
             <span className="nono-mark">
               <Cross size={Math.max(8, cell * 0.38)} />
@@ -238,6 +251,10 @@ export function NonogramBoard({ puzzle, initial, paused, onChange, onWin, color,
         <button className="tool" onClick={() => restart()} disabled={won}>
           <Restart />
           Recommencer
+        </button>
+        <button className="tool" onClick={check} disabled={won}>
+          <CheckCircle />
+          Vérifier
         </button>
         <div className="segmented" role="group" aria-label="Outil">
           <motion.span

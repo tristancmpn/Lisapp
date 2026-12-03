@@ -62,16 +62,21 @@ const key = (tubes: Tubes) =>
 
 /** Depth-first search with memory of seen positions. Returns true if the puzzle can be solved. */
 export function isSolvable(start: Tubes, maxNodes = 300_000): boolean {
+  return solvability(start, maxNodes) === 'yes'
+}
+
+/** Same search, but tells "no" (a real dead end) apart from "unknown" (search too big). */
+export function solvability(start: Tubes, maxNodes = 300_000): 'yes' | 'no' | 'unknown' {
   const seen = new Set<string>()
   const stack: Tubes[] = [start]
   let nodes = 0
   while (stack.length) {
     const t = stack.pop()!
-    if (isSolved(t)) return true
+    if (isSolved(t)) return 'yes'
     const k = key(t)
     if (seen.has(k)) continue
     seen.add(k)
-    if (++nodes > maxNodes) return false
+    if (++nodes > maxNodes) return 'unknown'
     for (let from = 0; from < t.length; from++) {
       const src = t[from]
       if (!src.length || isTubeDone(src)) continue
@@ -88,7 +93,7 @@ export function isSolvable(start: Tubes, maxNodes = 300_000): boolean {
       }
     }
   }
-  return false
+  return 'no'
 }
 
 const cache = new Map<number, Tubes>()

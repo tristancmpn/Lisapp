@@ -13,4 +13,6 @@ export interface GameProps<Saved = unknown> {
   restart: (force?: boolean) => void
   /** XP earned mid-game (2048 milestones), shown as a small toast. */
   reward?: (xp: number, text: string) => void
+  /** Short message as a toast ("Aucune erreur"…). */
+  notify?: (text: string) => void
 }

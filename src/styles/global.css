@@ -685,3 +685,24 @@ p {
 .switch:checked::after {
   transform: translateX(20px);
 }
+
+/* Red overlay on cells found wrong by "Vérifier" (fades out by itself). */
+.flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: rgba(229, 72, 77, 0.32);
+  box-shadow: inset 0 0 0 2px #e5484d;
+  animation: flash 3s ease-in forwards;
+}
+
+@keyframes flash {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

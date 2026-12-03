@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Restart } from '../../components/Icons'
+import { CheckCircle, Restart } from '../../components/Icons'
+import { checkMessage, useFlash } from '../useFlash'
 import { settingsOf, useSave } from '../../lib/store'
 import type { GameProps } from '../types'
 import { generateSudoku, PEERS, type SudokuDifficulty } from './generator'
@@ -39,6 +40,7 @@ export function SudokuGame({
   onWin,
   color,
   restart,
+  notify,
 }: GameProps<SudokuSave> & { difficulty: SudokuDifficulty }) {
   const puzzle = useMemo(() => generateSudoku(difficulty, level), [difficulty, level])
   const showErrors = settingsOf(useSave()).sudokuErrors
@@ -92,6 +94,17 @@ export function SudokuGame({
     v[selected] = 0
     n[selected] = 0
     commit({ values: v, notes: n })
+  }
+
+  // "Vérifier": only useful when mistakes aren't already shown in red.
+  const [flashed, flash, flashId] = useFlash()
+  const check = () => {
+    const wrong: number[] = []
+    values.forEach((v, i) => {
+      if (v && v !== puzzle.solution[i]) wrong.push(i)
+    })
+    flash(wrong)
+    notify?.(checkMessage(wrong.length))
   }
 
   // Physical keyboard (handy on a computer).
@@ -160,6 +173,7 @@ export function SudokuGame({
         aria-label={`Ligne ${r + 1}, colonne ${c + 1}${v ? `, ${v}` : ', vide'}`}
         style={won ? { transitionDelay: `${(r + c) * 25}ms` } : undefined}
       >
+        {flashed.has(i) && <span key={`flash${flashId}`} className="flash" />}
         {v ? (
           <span>{v}</span>
         ) : notes[i] ? (
@@ -189,6 +203,12 @@ export function SudokuGame({
           <Restart />
           Recommencer
         </button>
+        {!showErrors && (
+          <button className="tool" onClick={check} disabled={won}>
+            <CheckCircle />
+            Vérifier
+          </button>
+        )}
         <button className="tool" onClick={erase} disabled={!canEdit}>
           <Eraser />
           Effacer
