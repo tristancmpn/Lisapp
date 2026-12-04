@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import type { Route } from '../App'
-import { Chevron, GameIcon, Play, Settings } from '../components/Icons'
+import { Chart, Chevron, GameIcon, Play, Settings } from '../components/Icons'
 import { findGame, fullName, GAMES, type GameMeta } from '../games/registry'
 import { currentLevel, doneCount, inProgress, progressOf, useSave, type SaveData } from '../lib/store'
 import { playerLevel } from '../lib/xp'
@@ -37,9 +37,14 @@ export function Home({ go }: { go: (r: Route) => void }) {
     <div className="screen">
       <div className="topbar">
         <span className="brand">Lisapp</span>
-        <button className="icon-btn" aria-label="Réglages" style={{ color: 'var(--muted)' }} onClick={() => go({ name: 'settings' })}>
-          <Settings />
-        </button>
+        <div style={{ display: 'flex' }}>
+          <button className="icon-btn" aria-label="Statistiques" style={{ color: 'var(--muted)' }} onClick={() => go({ name: 'stats' })}>
+            <Chart />
+          </button>
+          <button className="icon-btn" aria-label="Réglages" style={{ color: 'var(--muted)' }} onClick={() => go({ name: 'settings' })}>
+            <Settings />
+          </button>
+        </div>
       </div>
 
       <div className="hello">

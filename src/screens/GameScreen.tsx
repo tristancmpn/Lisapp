@@ -4,7 +4,7 @@ import { Back, Clock, Levels, Pause, Play } from '../components/Icons'
 import { Confetti } from '../components/Confetti'
 import { MODULES } from '../games'
 import { fullName, gameById, type GameId } from '../games/registry'
-import { addXp, clearInProgress, getSave, inProgress, isDone, progressOf, recordWin, saveInProgress, settingsOf, useSave } from '../lib/store'
+import { addPlayTime, addXp, clearInProgress, getSave, inProgress, isDone, progressOf, recordWin, saveInProgress, settingsOf, useSave } from '../lib/store'
 import { playerLevel } from '../lib/xp'
 
 const fmt = (ms: number) => {
@@ -46,6 +46,8 @@ export function GameScreen({
   const [toast, setToast] = useState<{ id: number; text: string; xp?: number; levelUp?: number | null } | null>(null)
   const { showTimer } = settingsOf(useSave())
   const elapsedRef = useRef(elapsed)
+  /** Time actually spent on this screen, for the stats. */
+  const played = useRef(0)
   useEffect(() => {
     elapsedRef.current = elapsed
   }, [elapsed])
@@ -60,6 +62,7 @@ export function GameScreen({
         return
       }
       const now = performance.now()
+      played.current += now - last
       setElapsed((e) => e + (now - last))
       last = now
     }, 250)
@@ -85,6 +88,8 @@ export function GameScreen({
   // Leaving the screen (back, level list…) keeps the time spent so far.
   useEffect(
     () => () => {
+      addPlayTime(game, played.current)
+      played.current = 0
       if (!wonRef.current && lastData.current !== undefined) saveInProgress(game, level, lastData.current, elapsedRef.current)
     },
     [game, level],

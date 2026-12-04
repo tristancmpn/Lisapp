@@ -12,6 +12,8 @@ export interface GameProgress {
   best: Record<number, number>
   /** Unfinished levels, to resume where she left off (the few most recent ones). */
   saves?: Record<number, InProgress>
+  /** Total time spent playing this game, in ms (counted since December 2026). */
+  playedMs?: number
   /** Game-specific records (2048: best score, best tile). */
   stats?: Record<string, number>
   /** @deprecated single slot from the first version, still read for old saves. */
@@ -31,9 +33,11 @@ export interface Settings {
   sudokuErrors: boolean
   /** Show the timer while playing. */
   showTimer: boolean
+  /** Nonogram: cross the rest of a line once it matches its clue. */
+  autoCross: boolean
 }
 
-export const DEFAULT_SETTINGS: Settings = { sudokuErrors: true, showTimer: true }
+export const DEFAULT_SETTINGS: Settings = { sudokuErrors: true, showTimer: true, autoCross: true }
 
 export interface SaveData {
   v: 1
@@ -41,6 +45,8 @@ export interface SaveData {
   games: Partial<Record<GameId, GameProgress>>
   lastGame?: GameId
   settings?: Partial<Settings>
+  /** Days she played (local YYYY-MM-DD), for the stats. */
+  days?: string[]
 }
 
 const KEY = 'lisapp:save'
@@ -100,6 +106,33 @@ export function settingsOf(save: SaveData): Settings {
 
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
   commit({ ...state, settings: { ...state.settings, [key]: value } })
+}
+
+const today = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Adds time spent in a game (called when leaving its screen) and marks today as played. */
+export function addPlayTime(game: GameId, ms: number) {
+  if (ms < 1000) return
+  const day = today()
+  const days = state.days?.includes(day) ? state.days : [...(state.days ?? []), day]
+  updateGame(game, (p) => ({ ...p, playedMs: (p.playedMs ?? 0) + ms }), { days })
+}
+
+/** Consecutive days played up to today (or yesterday, if she hasn't played yet today). */
+export function streak(save: SaveData): number {
+  const set = new Set(save.days ?? [])
+  const d = new Date()
+  const key = () => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  if (!set.has(key())) d.setDate(d.getDate() - 1)
+  let n = 0
+  while (set.has(key())) {
+    n++
+    d.setDate(d.getDate() - 1)
+  }
+  return n
 }
 
 /** XP earned outside a level win (2048 milestones). */

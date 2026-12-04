@@ -1,7 +1,9 @@
 import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle, Cross, Restart, Square } from '../../components/Icons'
+import { settingsOf, useSave } from '../../lib/store'
 import { checkMessage, useFlash } from '../useFlash'
+import { autoCross } from './autocross'
 import type { GameProps } from '../types'
 import { generateNonogram, type NonogramPuzzle } from './generator'
 import { runs } from './solver'
@@ -26,6 +28,7 @@ export function NonogramBoard({ puzzle, initial, paused, onChange, onWin, color,
   const [cells, setCells] = useState<Uint8Array>(() =>
     initial?.cells?.length === n * n ? Uint8Array.from(initial.cells) : new Uint8Array(n * n),
   )
+  const autoCrossOn = settingsOf(useSave()).autoCross
   const [mode, setMode] = useState<typeof FILL | typeof MARK>(FILL)
   const [active, setActive] = useState<number | null>(null)
   const cellsRef = useRef(cells)
@@ -140,8 +143,13 @@ export function NonogramBoard({ puzzle, initial, paused, onChange, onWin, color,
     const s = stroke.current
     stroke.current = null
     if (!s) return
-    const current = cellsRef.current
+    let current = cellsRef.current
     if (current.some((v, i) => v !== s.before[i])) {
+      if (autoCrossOn) {
+        current = autoCross(s.before, current, puzzle.rowClues, puzzle.colClues, n)
+        cellsRef.current = current
+        setCells(current)
+      }
       onChange({ cells: Array.from(current) })
     }
   }

@@ -5,12 +5,14 @@ import { GameScreen } from './screens/GameScreen'
 import { Home } from './screens/Home'
 import { LevelMap } from './screens/LevelMap'
 import { SettingsScreen } from './screens/SettingsScreen'
+import { StatsScreen } from './screens/StatsScreen'
 
 export type Route =
   | { name: 'home' }
   | { name: 'levels'; game: GameId }
   | { name: 'play'; game: GameId; level: number }
   | { name: 'settings' }
+  | { name: 'stats' }
 
 export default function App() {
   const [stack, setStack] = useState<Route[]>([{ name: 'home' }])
@@ -80,6 +82,7 @@ export default function App() {
         >
           {route.name === 'home' && <Home go={go} />}
           {route.name === 'settings' && <SettingsScreen back={() => history.back()} />}
+          {route.name === 'stats' && <StatsScreen back={() => history.back()} />}
           {route.name === 'levels' && (
             <LevelMap
               game={route.game}

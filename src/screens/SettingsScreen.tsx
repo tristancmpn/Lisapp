@@ -3,6 +3,7 @@ import { setSetting, settingsOf, useSave, type Settings } from '../lib/store'
 
 const OPTIONS: { key: keyof Settings; title: string; text: string }[] = [
   { key: 'showTimer', title: 'Afficher le chrono', text: 'Le temps est quand même compté pour les records.' },
+  { key: 'autoCross', title: 'Croix automatiques au nonogramme', text: 'Une ligne terminée se remplit de croix toute seule.' },
   { key: 'sudokuErrors', title: 'Erreurs du sudoku en rouge', text: 'Désactivé, la grille ne dit rien, comme dans un livre.' },
 ]
 

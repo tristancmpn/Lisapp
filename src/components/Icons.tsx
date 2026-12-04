@@ -89,6 +89,12 @@ export const Lock = ({ size = 16 }: P) => (
   </svg>
 )
 
+export const Chart = ({ size = 22 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+    <path d="M6 20v-6M12 20V5M18 20v-9" />
+  </svg>
+)
+
 export const Settings = ({ size = 22 }: P) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="12" cy="12" r="3" />
@@ -96,65 +102,153 @@ export const Settings = ({ size = 22 }: P) => (
   </svg>
 )
 
-/** Placeholder game icons (to be redrawn later, per Tristan's feedback). */
+/** A 5×5 pixel picture, like a tiny solved nonogram. */
+function Pixels({ rows, fill }: { rows: string[]; fill: string }) {
+  const size = 6.4
+  const step = 7.6
+  return (
+    <>
+      {rows.flatMap((row, r) =>
+        row.split('').map((ch, c) => (
+          <rect key={`${r}-${c}`} x={1.6 + c * step} y={1.6 + r * step} width={size} height={size} rx={1.4} fill={ch === '#' ? fill : '#ffffff'} />
+        )),
+      )}
+    </>
+  )
+}
+
+const digit = { fontFamily: 'var(--font)', fontWeight: 800, textAnchor: 'middle', dominantBaseline: 'central' } as const
+
+/** Game icons: each one is a tiny board of the game itself, in its own colours. */
 export function GameIcon({ id }: { id: GameId | 'sudoku' }) {
-  const common = { width: 24, height: 24, viewBox: '0 0 24 24', 'aria-hidden': true } as const
+  const common = { width: '78%', height: '78%', viewBox: '0 0 40 40', 'aria-hidden': true } as const
   switch (id) {
     case 'sudoku1':
     case 'sudoku2':
     case 'sudoku3':
     case 'sudoku4':
-      return <GameIcon id="sudoku" />
+    case 'sudoku':
+      return (
+        <svg {...common}>
+          <rect x="2" y="2" width="36" height="36" rx="6" fill="#ffffff" stroke="#3B6FE0" strokeWidth="1.8" />
+          <path d="M14 3v34M26 3v34M3 14h34M3 26h34" stroke="#3B6FE0" strokeOpacity="0.35" strokeWidth="1.2" />
+          <text x="8" y="8.5" fontSize="10" fill="#1E2235" {...digit}>5</text>
+          <text x="32" y="8.5" fontSize="10" fill="#1E2235" {...digit}>1</text>
+          <text x="20" y="20.5" fontSize="10" fill="#3B6FE0" {...digit}>3</text>
+          <text x="8" y="32.5" fontSize="10" fill="#3B6FE0" {...digit}>7</text>
+          <text x="32" y="32.5" fontSize="10" fill="#1E2235" {...digit}>9</text>
+        </svg>
+      )
     case 'nonogram':
       return (
-        <svg {...common} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-          <rect x="3" y="3" width="18" height="18" rx="3" />
-          <rect x="9" y="3" width="6" height="6" fill="currentColor" />
-          <rect x="3" y="9" width="6" height="6" fill="currentColor" />
-          <rect x="15" y="15" width="6" height="6" fill="currentColor" />
+        <svg {...common}>
+          <Pixels rows={['.#.#.', '#####', '#####', '.###.', '..#..']} fill="#8E44AD" />
         </svg>
       )
     case 'nonohard':
       return (
-        <svg {...common} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-          <rect x="3" y="3" width="18" height="18" rx="3" />
-          <rect x="3" y="3" width="6" height="6" fill="currentColor" />
-          <rect x="15" y="3" width="6" height="6" fill="currentColor" />
-          <rect x="9" y="9" width="6" height="6" fill="currentColor" />
-          <rect x="3" y="15" width="6" height="6" fill="currentColor" />
-          <rect x="15" y="15" width="6" height="6" fill="currentColor" />
+        <svg {...common}>
+          <Pixels rows={['.###.', '#####', '#.#.#', '#####', '.#.#.']} fill="#5B2C83" />
         </svg>
       )
-    case 'sudoku':
+    case 'sort': {
+      const tube = (x: number) => `M${x} 5V31a4 4 0 0 0 8 0V5`
+      const tubes: [number, string[]][] = [
+        [5, ['#E5484D', '#3B6FE0', '#F5C518']],
+        [16, ['#3B6FE0', '#3B6FE0']],
+        [27, ['#F5C518', '#E5484D', '#E5484D']],
+      ]
       return (
-        <svg {...common} fill="none" stroke="currentColor" strokeWidth="2">
-          <rect x="3" y="3" width="18" height="18" rx="3" />
-          <path d="M9 3v18M15 3v18M3 9h18M3 15h18" strokeWidth="1.2" />
+        <svg {...common}>
+          <defs>
+            {tubes.map(([x]) => (
+              <clipPath key={x} id={`icon-tube-${x}`}>
+                <path d={`${tube(x)}z`} />
+              </clipPath>
+            ))}
+          </defs>
+          {tubes.map(([x, layers]) => (
+            <g key={x}>
+              <path d={`${tube(x)}z`} fill="#ffffff" />
+              <g clipPath={`url(#icon-tube-${x})`}>
+                {layers.map((c, k) => (
+                  <rect key={k} x={x} y={35 - 7.5 * (k + 1)} width="8" height="7.5" fill={c} />
+                ))}
+              </g>
+              <path d={tube(x)} fill="none" stroke="#0E9AA7" strokeWidth="1.6" strokeLinecap="round" />
+            </g>
+          ))}
         </svg>
       )
-    case 'sort':
+    }
+    case 'queens': {
+      const regions = ['AABB', 'ACCB', 'DCCB', 'DDDB']
+      const colors: Record<string, string> = { A: '#B9A3E3', B: '#96BEFF', C: '#FFC992', D: '#B3DFA0' }
       return (
-        <svg {...common} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <path d="M5 3v14a3 3 0 0 0 6 0V3" />
-          <path d="M13 3v14a3 3 0 0 0 6 0V3" />
-          <path d="M5 11h6v6a3 3 0 0 1-6 0z" fill="currentColor" />
-          <path d="M13 7h6v10a3 3 0 0 1-6 0z" fill="currentColor" />
+        <svg {...common}>
+          <rect x="2" y="2" width="36" height="36" rx="5" fill="#ffffff" />
+          {regions.flatMap((row, r) =>
+            row.split('').map((ch, c) => <rect key={`${r}-${c}`} x={2.5 + c * 8.75} y={2.5 + r * 8.75} width="8.25" height="8.25" rx="1" fill={colors[ch]} />),
+          )}
+          <path d="M13 26l-1.2-10 4.4 3.6L20 13l3.8 6.6 4.4-3.6L27 26z" fill="#1E2235" stroke="#ffffff" strokeWidth="1.4" strokeLinejoin="round" />
         </svg>
       )
-    case 'queens':
+    }
+    case 'mines': {
+      // closed / open cells of a 3×3 corner of a board
+      const cells: [string, string?][] = [['c'], ['c'], ['f'], ['o', '1'], ['o', '2'], ['c'], ['o'], ['o', '1'], ['c']]
+      const numberColor: Record<string, string> = { '1': '#1976D2', '2': '#388E3C' }
       return (
-        <svg {...common} fill="currentColor">
-          <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" />
+        <svg {...common}>
+          {cells.map(([kind, n], i) => {
+            const r = Math.floor(i / 3)
+            const c = i % 3
+            const x = 2 + c * 12.2
+            const y = 2 + r * 12.2
+            const alt = (r + c) % 2 === 1
+            return (
+              <g key={i}>
+                <rect x={x} y={y} width="11.4" height="11.4" rx="2" fill={kind === 'o' ? (alt ? '#f3f5f9' : '#ffffff') : alt ? '#a9d8b3' : '#b7e0bf'} />
+                {n && (
+                  <text x={x + 5.7} y={y + 6.2} fontSize="9" fill={numberColor[n]} {...digit}>
+                    {n}
+                  </text>
+                )}
+                {kind === 'f' && (
+                  <>
+                    <path d={`M${x + 4} ${y + 2.4}V${y + 9.4}`} stroke="#1E2235" strokeWidth="1.3" strokeLinecap="round" />
+                    <path d={`M${x + 4} ${y + 2.4}h5.2l-1.5 2.1 1.5 2.1H${x + 4}z`} fill="#E5484D" />
+                  </>
+                )}
+              </g>
+            )
+          })}
         </svg>
       )
-    case 'mines':
+    }
+    case 'g2048': {
+      const tiles: [string, string, string][] = [
+        ['2', '#FFF4E8', '#7A4B2A'],
+        ['4', '#FFE6CC', '#7A4B2A'],
+        ['8', '#FFC48A', '#ffffff'],
+        ['16', '#FFA45C', '#ffffff'],
+      ]
       return (
-        <svg {...common} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 21V4" />
-          <path d="M6 4h12l-3 4.5L18 13H6" fill="currentColor" />
+        <svg {...common}>
+          {tiles.map(([v, bg, fg], k) => {
+            const x = 2 + (k % 2) * 18.5
+            const y = 2 + Math.floor(k / 2) * 18.5
+            return (
+              <g key={v}>
+                <rect x={x} y={y} width="17.5" height="17.5" rx="3.5" fill={bg} />
+                <text x={x + 8.75} y={y + 9.2} fontSize={v.length > 1 ? 9 : 10.5} fill={fg} {...digit}>
+                  {v}
+                </text>
+              </g>
+            )
+          })}
         </svg>
       )
-    case 'g2048':
-      return <span>2048</span>
+    }
   }
 }
