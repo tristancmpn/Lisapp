@@ -28,10 +28,10 @@ export const REGION_COLORS = [
   '#FFC992', // abricot
   '#96BEFF', // ciel
   '#B3DFA0', // vert tendre
-  '#BBBBBB', // gris
+  '#7FC8A9', // jade
   '#FF7B60', // corail
   '#E6F388', // citron
-  '#DFDFDF', // perle
+  '#D29BE8', // orchidée
   '#62EFEA', // menthe
   '#FFB7D5', // rose
   '#D7B990', // sable
