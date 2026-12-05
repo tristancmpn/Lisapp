@@ -161,7 +161,7 @@ export function QueensGame({ level, initial, paused, onChange, onWin, color, res
       <div className="qn-wrap">
         <div
           className="qn-board"
-          style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, filter: paused ? 'blur(10px)' : undefined }}
+          style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${n}, minmax(0, 1fr))`, filter: paused ? 'blur(10px)' : undefined }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
