@@ -102,20 +102,24 @@ export const Settings = ({ size = 22 }: P) => (
   </svg>
 )
 
-/** A 5×5 pixel picture, like a tiny solved nonogram. */
+/** A small square pixel picture, like a tiny solved nonogram. */
 function Pixels({ rows, fill }: { rows: string[]; fill: string }) {
-  const size = 6.4
-  const step = 7.6
+  const n = rows.length
+  const step = 36.8 / n
+  const size = step * 0.84
   return (
     <>
       {rows.flatMap((row, r) =>
         row.split('').map((ch, c) => (
-          <rect key={`${r}-${c}`} x={1.6 + c * step} y={1.6 + r * step} width={size} height={size} rx={1.4} fill={ch === '#' ? fill : '#ffffff'} />
+          <rect key={`${r}-${c}`} x={1.6 + c * step} y={1.6 + r * step} width={size} height={size} rx={size * 0.22} fill={ch === '#' ? fill : '#ffffff'} />
         )),
       )}
     </>
   )
 }
+
+/** Same picture as the app icon (Tristan's request). */
+const FINGER = ['...##....', '...##....', '...##....', '.#.##.##.', '.#######.', '.#######.', '########.', '.#######.', '..#####..']
 
 const digit = { fontFamily: 'var(--font)', fontWeight: 800, textAnchor: 'middle', dominantBaseline: 'central' } as const
 
@@ -142,7 +146,7 @@ export function GameIcon({ id }: { id: GameId | 'sudoku' }) {
     case 'nonogram':
       return (
         <svg {...common}>
-          <Pixels rows={['.#.#.', '#####', '#####', '.###.', '..#..']} fill="#8E44AD" />
+          <Pixels rows={FINGER} fill="#8E44AD" />
         </svg>
       )
     case 'nonohard':
